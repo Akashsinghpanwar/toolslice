@@ -23,7 +23,8 @@ cost or model accuracy.
 
 [Try the offline playground](#interactive-playground) ·
 [Reproduce the real USGS example](examples/usgs/README.md) ·
-[Initial alpha release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.1.0)
+[Initial alpha release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.1.0) ·
+[Report a use case or regression](https://github.com/Akashsinghpanwar/toolslice/issues/new/choose)
 
 ## Interactive playground
 

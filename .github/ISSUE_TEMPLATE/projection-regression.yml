@@ -1,0 +1,62 @@
+name: Projection, budget or compatibility regression
+description: Provide a small reproducible failure with synthetic JSON.
+title: "[Bug]: "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: ToolSlice version or commit
+      placeholder: v0.1.0 or an exact commit SHA
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Python version and optional dependencies
+      placeholder: Python 3.12, tiktoken 0.14.0 (if applicable)
+    validations:
+      required: true
+  - type: textarea
+    id: payload
+    attributes:
+      label: Minimal synthetic upstream JSON
+      description: Do not include credentials, production traces, employer data, or private information.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: policy
+    attributes:
+      label: Trusted projection policy (or old and proposed policies)
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Exact command or Python call
+      description: Include byte/token budgets and tokenizer encoding, if relevant.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: Include expected fields, row order, or refusal.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include sanitized output, error and exit code.
+    validations:
+      required: true
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Data safety
+      options:
+        - label: I used synthetic or redistributable data with no private credentials or traces.
+          required: true

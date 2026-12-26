@@ -1,0 +1,39 @@
+name: Integration or use case
+description: Describe what your tool consumer needs and what is missing today.
+title: "[Use case]: "
+body:
+  - type: textarea
+    id: workflow
+    attributes:
+      label: What are you building?
+      description: Describe the integration (MCP, agent, API, etc.) without private data.
+    validations:
+      required: true
+  - type: textarea
+    id: inputs
+    attributes:
+      label: Example input and required model-visible output
+      description: Use only small synthetic or redistributable JSON. Which fields and rows must survive?
+    validations:
+      required: true
+  - type: textarea
+    id: failure
+    attributes:
+      label: What does your current solution struggle with?
+      description: For example output size, unexpected types, contract changes, or adapter behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: How would we know the improvement works?
+      description: A reproducible test or expected behavior is especially helpful.
+    validations:
+      required: false
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Data safety
+      options:
+        - label: This report contains no credentials, private customer data, or unlicensed payloads.
+          required: true
