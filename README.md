@@ -22,7 +22,7 @@ all 23 input events and reduces literal JSON tokens from 5,940 to 1,989
 cost or model accuracy.
 
 [Try the offline playground](#interactive-playground) ·
-[Reproduce the real USGS example](examples/usgs/README.md) ·
+[Read the practical USGS tutorial](examples/usgs/tutorial.md) ·
 [Initial alpha release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.1.0) ·
 [Report a use case or regression](https://github.com/Akashsinghpanwar/toolslice/issues/new/choose)
 
@@ -59,19 +59,19 @@ identify themselves as `0.2.0.dev0`; this is not a published release.
 See [the release checklist](RELEASING.md) for package verification.
 
 **Current examples and integrations:** clone a specific CI-green,
-demo-capable revision, containing the playground and USGS examples. The core
-can be run from the repository without installation.
+development revision containing the playground, USGS, compatibility and
+LangChain MCP examples. The core can be run without installation.
 
 ```sh
 git clone https://github.com/Akashsinghpanwar/toolslice.git
 cd toolslice
-git checkout --detach f81c797c3213d9369bbc7ab3c9e8b430151c4151
+git checkout --detach 7c7194ab138ad5b906b543efbf1bae92b1f87a5c
 # Optional: install this checkout's CLI and Python package
 python -m pip install -e .
 ```
 
-The [CI run for that revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/51988054469)
-passed all seven jobs. Use separate virtual environments when switching
+The [CI run for that revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52016424919)
+passed all eight jobs. Use separate virtual environments when switching
 between the alpha and development checkout.
 
 ## Try it in 30 seconds
