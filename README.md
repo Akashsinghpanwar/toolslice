@@ -1,2 +1,108 @@
-# toolslice
-Give AI agents only the JSON fields they need. Typed, fail-closed projection and hard output budgets. No API key required.
+# ToolSlice ⚡
+
+**Don't send 33 KB of API response to your AI agent when it needs 1 KB.**
+
+ToolSlice selects only the fields your tool consumer actually needs, verifies
+their types, preserves array order and length, and refuses to silently
+truncate required information. Local Python library and CLI, no model,
+network, telemetry or runtime dependencies.
+
+```text
+Synthetic issue-list payload     33,522 bytes
+Contracted result                 1,091 bytes
+Reduction                        96.75%
+Rows retained                    20 / 20
+```
+
+These are compact UTF-8 JSON bytes measured on the included synthetic example,
+not measured API tokens, billing savings, or an accuracy benchmark. Real
+savings depend on the payload, model, and application.
+
+## Try it in 30 seconds
+
+Clone this repository, then run with Python 3.10+:
+
+```sh
+python -m toolslice examples/issues.json examples/policy.json --report
+```
+
+The output JSON contains issue IDs, titles, states and the pagination flag.
+The size report is emitted separately on stderr. Try a too-small budget:
+
+```sh
+python -m toolslice examples/issues.json examples/policy.json --max-bytes 5
+# exit 1; no JSON output
+```
+
+Exit 0: complete projected JSON. Exit 1: selected output exceeds byte budget.
+Exit 2: invalid input, missing required field, mismatched type, or invalid policy.
+No error falls back to returning the original payload.
+
+## Use it in your agent
+
+```python
+from toolslice import project
+
+policy = {
+    "type": "object",
+    "fields": {
+        "id": {"type": "integer"},
+        "status": {"type": "string"},
+        "next_page": {"type": "string", "nullable": True},
+    },
+}
+
+raw = {
+    "id": 42, "status": "open", "next_page": None,
+    "debug_metadata": "not needed in the model context",
+}
+result = project(raw, policy, max_bytes=500)
+assert result.value == {"id": 42, "status": "open", "next_page": None}
+print(result.report())
+```
+
+Put the policy at the trusted application boundary, **not** under model control.
+The agent must be designed to consume the projected contract; keep source data
+in your existing system and do not silently replace an MCP result that must
+conform to an advertised output schema.
+
+## Contract format
+
+- `object`: nonempty `fields` mapping; optionally list explicitly `optional`
+  fields. Missing required fields fail. All other fields are omitted.
+- `array`: one `items` contract applied to every element; no row is skipped
+  or reordered. An empty array remains empty.
+- `string`, `integer`, `number`, `boolean`, `null`: strict JSON scalar
+  types, no coercion. Boolean is not a number. `nullable: true` explicitly
+  permits null on a node.
+- `max_bytes` is a hard bound on compact JSON bytes (the CLI adds one newline).
+  It does not enforce a model's tokenizer or API token budget.
+
+ToolSlice does not summarize or infer relevance, enforce authorization,
+automatically detect secrets, or prove that selected fields are safe or
+sufficient for every task. A selected string may contain private data; validate
+the policy for your use case. No field values are included in size reports.
+Use field-level authorization before projection. An omitted value is omitted
+intentionally, not implicitly recoverable via ToolSlice.
+
+## Why this exists
+
+Verbose tool results are a documented concern in the MCP community:
+[field projection proposal #1704](https://github.com/modelcontextprotocol/modelcontextprotocol/issues/1704).
+Existing proxies and query languages offer projection. ToolSlice is a small
+standalone application-boundary library: explicit typed field contracts,
+row preservation, failure rather than raw fallback, and a hard byte budget.
+It is an early prototype, not a new protocol standard or an MCP proxy.
+
+## Roadmap
+
+- SDK adapters for supported agent frameworks.
+- Contract diff / schema and regression checking before changing a policy.
+- Realistic openly licensed payloads and reproducible token counts using optional tokenizers.
+- Tiny browser demo and package release.
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+MIT licensed. AI-assisted development; review and validate before production use.
