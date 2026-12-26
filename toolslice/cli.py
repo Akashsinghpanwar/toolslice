@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 from .core import BudgetExceeded, ContractError, encode, project
 from .schema import output_schema
+from .compatibility import compare_policies
 
 
 def _unique(pairs):
@@ -27,9 +28,11 @@ def _load(path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="toolslice")
-    parser.add_argument("source", help="JSON source file or - for stdin; policy file in --schema mode")
-    parser.add_argument("policy", nargs="?", help="JSON field contract")
-    parser.add_argument("--schema", action="store_true", help="emit the policy's derived output JSON Schema")
+    parser.add_argument("source", help="JSON source (or -); policy file in --schema mode; old policy in --compare mode")
+    parser.add_argument("policy", nargs="?", help="JSON field contract; new policy in --compare mode")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--schema", action="store_true", help="emit the policy's derived output JSON Schema")
+    mode.add_argument("--compare", action="store_true", help="compare old/new projected-output contracts")
     parser.add_argument("--max-bytes", type=int)
     parser.add_argument("--encoding", help="optional tiktoken encoding name")
     parser.add_argument("--max-tokens", type=int, help="hard literal JSON token budget; requires --encoding")
@@ -37,6 +40,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.schema and (args.policy is not None or args.max_bytes is not None or args.report or args.encoding is not None or args.max_tokens is not None):
         parser.error("--schema takes one policy file and no projection options")
+    if args.compare and (args.max_bytes is not None or args.report or args.encoding is not None or args.max_tokens is not None):
+        parser.error("--compare takes two policies and no projection options")
     if not args.schema and args.policy is None:
         parser.error("a policy file is required")
     if args.source == args.policy == "-":
@@ -45,6 +50,10 @@ def main(argv=None):
         if args.schema:
             sys.stdout.buffer.write(encode(output_schema(_load(args.source))) + b"\n")
             return 0
+        if args.compare:
+            report = compare_policies(_load(args.source), _load(args.policy))
+            sys.stdout.buffer.write(encode(report) + b"\n")
+            return 0 if report["old_accepts_new_outputs"] else 1
         result = project(_load(args.source), _load(args.policy), max_bytes=args.max_bytes,
                          encoding=args.encoding, max_tokens=args.max_tokens)
         sys.stdout.buffer.write(encode(result.value) + b"\n")

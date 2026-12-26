@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Bidirectional closed output-contract compatibility report and CI CLI.
+
 - USGS public-domain historical catalog subset with reproducible byte and two-tokenizer measurements.
 
 ## 0.1.0 (initial alpha)

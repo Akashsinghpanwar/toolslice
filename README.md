@@ -154,6 +154,40 @@ Individual providers can support only a subset of JSON Schema; no live
 provider acceptance is asserted. JSON Schema considers mathematical integers
 such as 1.0 valid integers; ToolSlice's Python integer policy is stricter.
 
+## Detect an incompatible output-contract change in CI
+
+Compare old and proposed policies before deployment:
+
+```sh
+python -m toolslice --compare old-policy.json new-policy.json
+```
+
+This emits a bidirectional compatibility report. Exit 0 means every output
+shape allowed by the proposed policy is accepted by the old **closed**
+consumer contract. Exit 1 means the proposed output may break that consumer;
+exit 2 means an invalid policy or command. The report also checks the
+reverse direction, including path-specific unexpected fields, missing
+required-field guarantees and incompatible types.
+
+Important examples:
+
+| Proposed change | Old consumer accepts every proposed output? |
+| --- | --- |
+| Add an optional field to a closed object | No (the extra field may appear) |
+| Remove an optional field | Yes |
+| Required field becomes optional | No |
+| Integer becomes number | No (float may appear) |
+| Number becomes integer | Yes |
+| Non-nullable becomes nullable | No |
+
+Python equivalent: `compare_policies(old, new)` also accepts compiled
+contracts. Paths use JSON Pointer escaping, with `*` indicating array items
+and an empty root path. The check uses ToolSlice's strict Python scalar
+types, not broader JSON Schema mathematical-integer semantics. It compares
+possible projected **output shapes**, not acceptance of upstream input,
+semantic sufficiency, object-key serialization order, external provider
+subsets, token/byte budgets, authorization or actual production migrations.
+
 ## Try a real local MCP tool
 
 The runnable example uses the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
@@ -211,7 +245,7 @@ It is an early prototype, not a new protocol standard or an MCP proxy.
 ## Roadmap
 
 - Additional SDK versions and integrated agent-framework examples.
-- Contract diff and regression checking before changing a policy.
+- More migration examples and upstream input compatibility checks.
 - Additional openly licensed tool payloads and framework examples.
 - Tiny browser demo and package release.
 

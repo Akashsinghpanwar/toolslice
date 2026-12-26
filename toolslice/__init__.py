@@ -2,6 +2,7 @@
 from .core import BudgetExceeded, CompiledPolicy, ContractError, SliceResult, compile_policy, encode, project
 
 from .schema import output_schema
+from .compatibility import compare_policies
 
-__all__ = ["BudgetExceeded", "CompiledPolicy", "compile_policy", "ContractError", "SliceResult", "encode", "project", "output_schema"]
+__all__ = ["BudgetExceeded", "CompiledPolicy", "compile_policy", "ContractError", "SliceResult", "encode", "project", "output_schema", "compare_policies"]
 __version__ = "0.1.0"
