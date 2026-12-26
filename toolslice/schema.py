@@ -2,25 +2,24 @@
 from __future__ import annotations
 
 from typing import Any
-from .core import _policy, _validate_json
+from .core import CompiledPolicy, _Node, compile_policy
 
 
-def _schema(node: dict[str, Any]) -> dict[str, Any]:
-    kind = node["type"]
-    result: dict[str, Any] = {"type": [kind, "null"] if node.get("nullable") and kind != "null" else kind}
+def _schema(node: _Node) -> dict[str, Any]:
+    kind = node.kind
+    result: dict[str, Any] = {"type": [kind, "null"] if node.nullable and kind != "null" else kind}
     if kind == "object":
-        optional = set(node.get("optional", []))
         result.update({
-            "properties": {name: _schema(spec) for name, spec in node["fields"].items()},
-            "required": [name for name in node["fields"] if name not in optional],
+            "properties": {name: _schema(spec) for name, spec, _ in node.fields},
+            "required": [name for name, _, required in node.fields if required],
             "additionalProperties": False,
         })
     elif kind == "array":
-        result["items"] = _schema(node["items"])
+        result["items"] = _schema(node.items)
     return result
 
 
-def output_schema(policy: dict[str, Any]) -> dict[str, Any]:
+def output_schema(policy: dict[str, Any] | CompiledPolicy) -> dict[str, Any]:
     """Describe emitted JSON values using Draft 2020-12 JSON Schema.
 
     All object nodes are closed; intentionally optional properties are not
@@ -29,6 +28,5 @@ def output_schema(policy: dict[str, Any]) -> dict[str, Any]:
     require further adaptation. Never install an arbitrary generated schema
     as a replacement for an existing incompatible tool contract.
     """
-    _validate_json(policy)
-    _policy(policy)
-    return {"$schema": "https://json-schema.org/draft/2020-12/schema", **_schema(policy)}
+    compiled = compile_policy(policy)
+    return {"$schema": "https://json-schema.org/draft/2020-12/schema", **_schema(compiled._root)}

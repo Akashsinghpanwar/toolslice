@@ -21,6 +21,13 @@ def encode(value: Any) -> bytes:
                       separators=(",", ":")).encode("utf-8")
 
 
+def _valid_text(value: str) -> None:
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ContractError("strings and object keys must be valid UTF-8 Unicode") from exc
+
+
 def _validate_json(value: Any, depth: int = 0) -> None:
     if depth > 100:
         raise ContractError("JSON nesting exceeds 100")
@@ -28,11 +35,14 @@ def _validate_json(value: Any, depth: int = 0) -> None:
         for k, v in value.items():
             if type(k) is not str:
                 raise ContractError("object keys must be strings")
+            _valid_text(k)
             _validate_json(v, depth + 1)
     elif type(value) is list:
         for v in value:
             _validate_json(v, depth + 1)
-    elif value is None or type(value) in (str, int, bool):
+    elif type(value) is str:
+        _valid_text(value)
+    elif value is None or type(value) in (int, bool):
         return
     elif type(value) is float and math.isfinite(value):
         return
@@ -47,7 +57,15 @@ def _path(parent: str, child: str) -> str:
 _TYPES = {"string", "integer", "number", "boolean", "null"}
 
 
-def _policy(node: Any, path: str = "", depth: int = 0) -> None:
+@dataclass(frozen=True, slots=True)
+class _Node:
+    kind: str
+    nullable: bool
+    fields: tuple[tuple[str, _Node, bool], ...] = ()
+    items: _Node | None = None
+
+
+def _compile_node(node: Any, path: str = "", depth: int = 0) -> _Node:
     if depth > 100 or type(node) is not dict:
         raise ContractError(f"invalid policy node at {path or '/'}")
     kind = node.get("type")
@@ -57,6 +75,8 @@ def _policy(node: Any, path: str = "", depth: int = 0) -> None:
     if type(nullable) is not bool:
         raise ContractError(f"nullable must be boolean at {path or '/'}")
     allowed = {"type", "nullable"}
+    compiled_fields = []
+    items = None
     if kind == "object":
         allowed |= {"fields", "optional"}
         fields = node.get("fields")
@@ -66,35 +86,60 @@ def _policy(node: Any, path: str = "", depth: int = 0) -> None:
         if (type(optional) is not list or any(type(k) is not str for k in optional)
                 or len(set(optional)) != len(optional) or not set(optional) <= fields.keys()):
             raise ContractError(f"invalid optional fields at {path or '/'}")
+        optional_names = set(optional)
         for name, spec in fields.items():
             if type(name) is not str:
                 raise ContractError("policy field must be a string")
-            _policy(spec, _path(path, name), depth + 1)
+            compiled_fields.append((name, _compile_node(spec, _path(path, name), depth + 1),
+                                    name not in optional_names))
     elif kind == "array":
         allowed.add("items")
-        _policy(node.get("items"), _path(path, "*"), depth + 1)
+        items = _compile_node(node.get("items"), _path(path, "*"), depth + 1)
     elif kind not in _TYPES:
         raise ContractError(f"unsupported policy type at {path or '/'}")
     if set(node) - allowed:
         raise ContractError(f"unknown policy keys at {path or '/'}")
+    return _Node(kind, nullable, tuple(compiled_fields), items)
 
 
-def _slice(source: Any, spec: dict[str, Any], path: str = "") -> Any:
-    kind = spec["type"]
-    if source is None and (kind == "null" or spec.get("nullable", False)):
+@dataclass(frozen=True, slots=True, init=False)
+class CompiledPolicy:
+    """Validated, immutable snapshot of a trusted developer policy."""
+
+    _root: _Node
+
+    def __init__(self, policy: dict[str, Any]):
+        _validate_json(policy)
+        object.__setattr__(self, "_root", _compile_node(policy))
+
+    def project(self, source: Any, *, max_bytes: int | None = None) -> SliceResult:
+        return project(source, self, max_bytes=max_bytes)
+
+    def output_schema(self) -> dict[str, Any]:
+        from .schema import output_schema
+        return output_schema(self)
+
+
+def compile_policy(policy: dict[str, Any] | CompiledPolicy) -> CompiledPolicy:
+    """Validate once and reuse the same immutable field and type contract."""
+    return policy if type(policy) is CompiledPolicy else CompiledPolicy(policy)
+
+
+def _slice(source: Any, spec: _Node, path: str = "") -> Any:
+    kind = spec.kind
+    if source is None and (kind == "null" or spec.nullable):
         return None
     if kind == "object" and type(source) is dict:
         result = {}
-        optional = set(spec.get("optional", []))
-        for key, child in spec["fields"].items():
+        for key, child, required in spec.fields:
             if key not in source:
-                if key in optional:
+                if not required:
                     continue
                 raise ContractError(f"required field missing at {_path(path, key)}")
             result[key] = _slice(source[key], child, _path(path, key))
         return result
     if kind == "array" and type(source) is list:
-        return [_slice(value, spec["items"], _path(path, str(i)))
+        return [_slice(value, spec.items, _path(path, str(i)))
                 for i, value in enumerate(source)]
     if (kind == "string" and type(source) is str
             or kind == "integer" and type(source) is int
@@ -123,7 +168,7 @@ class SliceResult:
                 "saved_bytes": self.saved_bytes, "reduction_pct": self.reduction_pct}
 
 
-def project(source: Any, policy: dict[str, Any], *, max_bytes: int | None = None) -> SliceResult:
+def project(source: Any, policy: dict[str, Any] | CompiledPolicy, *, max_bytes: int | None = None) -> SliceResult:
     """Return only developer-selected fields; never coerce, truncate or skip rows.
 
     Raises ContractError on any missing required value or mismatched type,
@@ -132,9 +177,8 @@ def project(source: Any, policy: dict[str, Any], *, max_bytes: int | None = None
     if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 1):
         raise ContractError("max_bytes must be a positive integer")
     _validate_json(source)
-    _validate_json(policy)
-    _policy(policy)
-    output = _slice(source, policy)
+    compiled = compile_policy(policy)
+    output = _slice(source, compiled._root)
     try:
         before, after = len(encode(source)), len(encode(output))
     except (ValueError, UnicodeError) as exc:

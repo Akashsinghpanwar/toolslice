@@ -66,6 +66,24 @@ The agent must be designed to consume the projected contract; keep source data
 in your existing system and do not silently replace an MCP result that must
 conform to an advertised output schema.
 
+### Reuse a validated contract in a long-running service
+
+```python
+from toolslice import compile_policy
+
+contract = compile_policy(policy)  # validate once at startup
+schema = contract.output_schema()  # same snapshot used for both operations
+result = contract.project(raw, max_bytes=500)
+```
+
+Compiling takes a read-only snapshot of the nested policy; later edits to the
+original dictionary or to an exported schema cannot change it. Reuse the
+compiled policy across requests; each call validates the new source and byte
+budget and returns a separate output. Build a new compiled policy to change
+the contract. Do not mutate the input payload during a call. The ordinary
+`project(raw, policy)` and `output_schema(policy)` APIs still work with either
+a dictionary or a compiled policy.
+
 ## Generate a schema for your tool consumer
 
 Create the JSON Schema representing the projected result:
@@ -94,7 +112,9 @@ such as 1.0 valid integers; ToolSlice's Python integer policy is stricter.
   or reordered. An empty array remains empty.
 - `string`, `integer`, `number`, `boolean`, `null`: strict JSON scalar
   types, no coercion. Boolean is not a number. `nullable: true` explicitly
-  permits null on a node.
+  permits null on a node. Measurements and projection preserve parsed JSON
+  values, not the original number spelling or formatting; Python floats use
+  binary floating-point. Use strings for exact decimal amounts if needed.
 - `max_bytes` is a hard bound on compact JSON bytes (the CLI adds one newline).
   It does not enforce a model's tokenizer or API token budget.
 
