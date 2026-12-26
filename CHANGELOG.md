@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- USGS public-domain historical catalog subset with reproducible byte and two-tokenizer measurements.
+
 ## 0.1.0 (initial alpha)
 
 - Typed fail-closed JSON field projection with explicit optional and nullable

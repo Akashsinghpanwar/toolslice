@@ -77,6 +77,17 @@ supported by a compiled policy). If you specify both byte and token limits,
 both must pass. Missing tokenizer, invalid encoding, or invalid options fail
 closed (exit 2); no approximate byte-to-token conversion or raw fallback.
 
+### Measure a real API-derived payload
+
+The [USGS earthquake catalog fixture](examples/usgs/README.md) is a frozen
+historical subset of 23 USGS-only records, with documented source query,
+license and hashes. ToolSlice preserves all 23 inputs (including event IDs,
+time, magnitude/type and coordinates) while reducing compact JSON from
+16,471 to 5,998 bytes (63.58%) and literal o200k_base JSON tokens from
+5,940 to 1,989 (66.52%). These measurements are from the curated subset,
+not the entire original response nor a model benchmark. See the example
+for limitations and exact reproducible commands.
+
 ## Use it in your agent
 
 ```python
@@ -201,7 +212,7 @@ It is an early prototype, not a new protocol standard or an MCP proxy.
 
 - Additional SDK versions and integrated agent-framework examples.
 - Contract diff and regression checking before changing a policy.
-- Realistic openly licensed payloads and additional tokenizer comparisons.
+- Additional openly licensed tool payloads and framework examples.
 - Tiny browser demo and package release.
 
 ```sh

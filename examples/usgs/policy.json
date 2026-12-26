@@ -1,0 +1,76 @@
+{
+  "type": "object",
+  "fields": {
+    "type": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object",
+      "fields": {
+        "generated": {
+          "type": "integer"
+        },
+        "url": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        }
+      }
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "fields": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "properties": {
+            "type": "object",
+            "fields": {
+              "mag": {
+                "type": "number"
+              },
+              "magType": {
+                "type": "string"
+              },
+              "place": {
+                "type": "string"
+              },
+              "time": {
+                "type": "integer"
+              },
+              "updated": {
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            }
+          },
+          "geometry": {
+            "type": "object",
+            "fields": {
+              "type": {
+                "type": "string"
+              },
+              "coordinates": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

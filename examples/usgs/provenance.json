@@ -1,0 +1,13 @@
+{
+  "source": "U.S. Geological Survey, Earthquake Catalog",
+  "query": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2024-01-01&endtime=2024-01-04&minmagnitude=4.5&catalog=us&contributor=us&eventtype=earthquake&orderby=time-asc&limit=25",
+  "access_date_utc": "2026-12-26",
+  "api_version": "2.9.0",
+  "response_sha256": "29076c8dbcc8457b07d95313ef7630e548b55ba5cd15f94d28d52af6547536cc",
+  "query_row_count": 25,
+  "fixture_row_count": 23,
+  "selection": "net == us and sources == ,us,; omitted original bbox because subset excludes rows",
+  "fixture_sha256": "247ba5e091ffa6664c08eeb87353c0d1b3c1666dc008bb120e5cbe048fd12a54",
+  "license_policy": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+  "api_docs": "https://earthquake.usgs.gov/fdsnws/event/1/"
+}

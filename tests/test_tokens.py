@@ -68,6 +68,15 @@ class RealTokenizerTests(unittest.TestCase):
         self.assertEqual(result.output_tokens,310)
         self.assertEqual(result.report()["saved_tokens"],4639)
 
+    def test_public_scientific_fixture_tokens(self):
+        source=json.loads((ROOT/"examples/usgs/source.json").read_text())
+        policy=json.loads((ROOT/"examples/usgs/policy.json").read_text())
+        for encoding,before,after in [("o200k_base",5940,1989),("cl100k_base",5924,1967)]:
+            with self.subTest(encoding=encoding):
+                result=project(source,policy,encoding=encoding)
+                self.assertEqual((result.source_tokens,result.output_tokens),(before,after))
+                self.assertEqual(len(result.value["features"]),23)
+
     def test_cli_budget_no_output(self):
         r=subprocess.run([sys.executable,"-m","toolslice","examples/issues.json","examples/policy.json",
                           "--encoding","o200k_base","--max-tokens","309"],cwd=ROOT,capture_output=True)
