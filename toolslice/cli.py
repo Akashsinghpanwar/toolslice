@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sys
 from .core import BudgetExceeded, ContractError, encode, project
+from .schema import output_schema
 
 
 def _unique(pairs):
@@ -26,14 +27,22 @@ def _load(path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="toolslice")
-    parser.add_argument("source", help="JSON file or - for stdin")
-    parser.add_argument("policy", help="JSON field contract")
+    parser.add_argument("source", help="JSON source file or - for stdin; policy file in --schema mode")
+    parser.add_argument("policy", nargs="?", help="JSON field contract")
+    parser.add_argument("--schema", action="store_true", help="emit the policy's derived output JSON Schema")
     parser.add_argument("--max-bytes", type=int)
     parser.add_argument("--report", action="store_true", help="write size report to stderr")
     args = parser.parse_args(argv)
+    if args.schema and (args.policy is not None or args.max_bytes is not None or args.report):
+        parser.error("--schema takes one policy file and no projection options")
+    if not args.schema and args.policy is None:
+        parser.error("a policy file is required")
     if args.source == args.policy == "-":
         parser.error("source and policy cannot both use stdin")
     try:
+        if args.schema:
+            sys.stdout.buffer.write(encode(output_schema(_load(args.source))) + b"\n")
+            return 0
         result = project(_load(args.source), _load(args.policy), max_bytes=args.max_bytes)
         sys.stdout.buffer.write(encode(result.value) + b"\n")
         if args.report:

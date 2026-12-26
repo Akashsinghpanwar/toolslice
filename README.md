@@ -66,6 +66,26 @@ The agent must be designed to consume the projected contract; keep source data
 in your existing system and do not silently replace an MCP result that must
 conform to an advertised output schema.
 
+## Generate a schema for your tool consumer
+
+Create the JSON Schema representing the projected result:
+
+```sh
+python -m toolslice --schema examples/policy.json
+```
+
+Or call `output_schema(policy)` in Python. It produces a Draft 2020-12 schema
+with closed objects, required and optional properties, nested arrays, and
+nullable types. Generate the schema from the same trusted policy you deploy
+so the field selection and advertised contract do not drift.
+
+This schema describes projected JSON, not the raw upstream response.
+For MCP, use it as the basis for a new tool's output schema (object root);
+do not silently shrink a response already bound to a different output schema.
+Individual providers can support only a subset of JSON Schema; no live
+provider acceptance is asserted. JSON Schema considers mathematical integers
+such as 1.0 valid integers; ToolSlice's Python integer policy is stricter.
+
 ## Contract format
 
 - `object`: nonempty `fields` mapping; optionally list explicitly `optional`
@@ -97,12 +117,16 @@ It is an early prototype, not a new protocol standard or an MCP proxy.
 ## Roadmap
 
 - SDK adapters for supported agent frameworks.
-- Contract diff / schema and regression checking before changing a policy.
+- Contract diff and regression checking before changing a policy.
 - Realistic openly licensed payloads and reproducible token counts using optional tokenizers.
 - Tiny browser demo and package release.
 
 ```sh
 python -m unittest discover -s tests -v
 ```
+
+If `jsonschema` is installed, the suite also cross-checks generated output
+against the independent Draft 2020-12 validator (101 shapes and 202 invalid
+mutations); this is an optional test dependency, not a runtime requirement.
 
 MIT licensed. AI-assisted development; review and validate before production use.
