@@ -19,6 +19,18 @@ These are compact UTF-8 JSON bytes measured on the included synthetic example,
 not measured API tokens, billing savings, or an accuracy benchmark. Real
 savings depend on the payload, model, and application.
 
+## Install
+
+Python 3.10+. Install directly from the public repository:
+
+```sh
+python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git'
+toolslice --help
+```
+
+Pin a commit for reproducibility; this installs the current main branch.
+No PyPI distribution is claimed yet. Clone the repository to access demos.
+
 ## Try it in 30 seconds
 
 Clone this repository, then run with Python 3.10+:
@@ -131,6 +143,29 @@ Individual providers can support only a subset of JSON Schema; no live
 provider acceptance is asserted. JSON Schema considers mathematical integers
 such as 1.0 valid integers; ToolSlice's Python integer policy is stricter.
 
+## Try a real local MCP tool
+
+The runnable example uses the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+v1.29.0 (not SDK v2), stdio transport and the synthetic issue-list fixture.
+From the repository root:
+
+```sh
+python -m pip install 'mcp==1.29.0'
+python -m examples.mcp_client
+python -m examples.mcp_client --max-bytes 5
+# second command exits 1; no raw content returned
+```
+
+The client actually initializes an MCP session, lists the tool and calls it.
+The server advertises the schema derived from a compiled policy and returns
+the compact projection in both text and structured content. The SDK validates
+the successful output. On a contract or budget failure it returns an MCP
+error with no raw payload or partial success. Keep your actual permission
+checks and API retrieval upstream of this trusted server-side boundary.
+This is a read-only local demo, not a general-purpose MCP proxy; it never
+contacts an external API. The measured JSON count applies to one compact
+projection, not the total MCP envelope or both copies in the tool result.
+
 ## Contract format
 
 - `object`: nonempty `fields` mapping; optionally list explicitly `optional`
@@ -164,7 +199,7 @@ It is an early prototype, not a new protocol standard or an MCP proxy.
 
 ## Roadmap
 
-- SDK adapters for supported agent frameworks.
+- Additional SDK versions and integrated agent-framework examples.
 - Contract diff and regression checking before changing a policy.
 - Realistic openly licensed payloads and additional tokenizer comparisons.
 - Tiny browser demo and package release.
@@ -177,4 +212,5 @@ If `jsonschema` is installed, the suite also cross-checks generated output
 against the independent Draft 2020-12 validator (101 shapes and 202 invalid
 mutations); this is an optional test dependency, not a runtime requirement.
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for reporting a minimal reproduction.
 MIT licensed. AI-assisted development; review and validate before production use.

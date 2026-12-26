@@ -9,10 +9,29 @@ description = "Fail-closed typed field projection for AI tool JSON payloads"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Akash Singh Panwar"}]
+keywords = ["mcp", "ai-agents", "json", "token-budget", "llm", "tool-calling"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Libraries",
+]
 dependencies = []
 
 [project.optional-dependencies]
 tokens = ["tiktoken>=0.7"]
+
+[project.urls]
+Homepage = "https://github.com/Akashsinghpanwar/toolslice"
+Repository = "https://github.com/Akashsinghpanwar/toolslice"
+Issues = "https://github.com/Akashsinghpanwar/toolslice/issues"
+Changelog = "https://github.com/Akashsinghpanwar/toolslice/blob/main/CHANGELOG.md"
 
 [project.scripts]
 toolslice = "toolslice.cli:main"

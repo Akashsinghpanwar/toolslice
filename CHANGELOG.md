@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.1.0 (initial alpha)
+
+- Typed fail-closed JSON field projection with explicit optional and nullable
+  fields, complete arrays, strict scalar types, and hard byte budgets.
+- Immutable reusable compiled policies and derived closed JSON Schema.
+- Optional real tiktoken counts and hard literal JSON token budgets.
+- Synthetic issue-list example (33,522 to 1,091 compact UTF-8 bytes;
+  4,949 to 310 tokens using tiktoken 0.14.0, o200k_base).
+- Read-only local MCP v1.29.0 stdio example and actual client/server tests.
+- Dependency-free core, MIT license, Python 3.10–3.13 CI.
+
+Not an authorization layer, secret detector, semantic summarizer, usage
+or billing estimator, or a production-ready proxy. Payload relevance and
+permissions remain the application's responsibility.
