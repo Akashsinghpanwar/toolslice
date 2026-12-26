@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Offline interactive playground using actual projections and token measurements.
+
 - Bidirectional closed output-contract compatibility report and CI CLI.
 
 - USGS public-domain historical catalog subset with reproducible byte and two-tokenizer measurements.

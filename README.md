@@ -19,6 +19,19 @@ These are compact UTF-8 JSON bytes measured on the included synthetic example,
 not measured API tokens, billing savings, or an accuracy benchmark. Real
 savings depend on the payload, model, and application.
 
+## Interactive playground
+
+[Download the standalone HTML demo](docs/index.html) and open it locally.
+Inspect both included fixtures, trusted policies, actual projected outputs,
+and measured byte and token counts. Try a budget exactly equal to the result,
+then one below it: the complete output is refused rather than truncated.
+The page is offline, with no upload or telemetry. The browser checks budgets
+against precomputed Python results; it does not execute arbitrary projection
+policies or tokenize new inputs.
+
+Regenerate with `python -m pip install tiktoken==0.14.0` and
+`python -m examples.build_playground`.
+
 ## Install
 
 Python 3.10+. Install directly from the public repository:

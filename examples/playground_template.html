@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>ToolSlice | Tool result playground</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#edf5ff;background:#101924;line-height:1.5}
+*{box-sizing:border-box}body{margin:0}main{max-width:1150px;margin:auto;padding:32px 20px 48px}
+a{color:#85ddbf}h1{font-size:clamp(2rem,5vw,3.4rem);margin:.2em 0;letter-spacing:-.05em}
+.lead{color:#bfccdc;max-width:720px}.eyebrow{font-size:.8rem;font-weight:700;letter-spacing:.14em;color:#85ddbf}
+.card{background:#182636;border:1px solid #34465a;border-radius:16px;padding:18px;margin-top:16px}
+.controls{display:flex;gap:16px;flex-wrap:wrap;align-items:end}.controls label{display:grid;gap:6px;flex:1;min-width:150px;font-weight:600}
+input,select,button{font:inherit;color:inherit;background:#101924;border:1px solid #66788d;border-radius:8px;padding:9px;max-width:100%}
+button{cursor:pointer}button:hover{border-color:#85ddbf}small,.muted{color:#bdcbd9}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.metric{background:#121e2b;border-radius:12px;padding:14px}.metric strong{display:block;font-size:1.55rem;color:#85ddbf}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+h2{margin-top:0;font-size:1.1rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:440px;overflow:auto;
+background:#101924;padding:12px;border-radius:8px;margin:0;font-size:.8rem;tab-size:2}
+.status{padding:12px;border-radius:8px;margin-top:16px;font-weight:650}.pass{background:#163a32;color:#b5f9d9}
+.fail{background:#482b32;color:#ffd2d2}details{margin-top:14px}summary{cursor:pointer;color:#85ddbf}
+footer{margin-top:24px;color:#bdcbd9;font-size:.9rem}@media(max-width:700px){.grid{grid-template-columns:1fr}.controls label{flex-basis:100%}}
+</style>
+</head>
+<body><main>
+<div class="eyebrow">TOOLSLICE / OFFLINE PLAYGROUND</div>
+<h1>Less context. Same selected facts.</h1>
+<p class="lead">Inspect actual Python projection results. Keep the developer-approved fields and every input row, then enforce a hard output budget.</p>
+<div class="card">
+<div class="controls">
+<label>Example<select id="dataset"><option value="issues">Synthetic issues</option><option value="usgs">USGS historical earthquakes</option></select></label>
+<label>Budget unit<select id="unit"><option value="bytes">Compact UTF-8 bytes</option><option value="tokens">Literal JSON tokens</option></select></label>
+<label>Maximum output<input id="budget" type="number" min="1" step="1" value="1091"></label>
+<button id="exact" type="button">Set exact limit</button><button id="tight" type="button">One below limit</button>
+</div>
+<p id="attribution" class="muted"></p>
+<div class="metrics">
+<div class="metric">Before → after<strong id="sizes"></strong><small id="unit-label"></small></div>
+<div class="metric">Reduction<strong id="savings"></strong><small>of one compact JSON serialization</small></div>
+<div class="metric">Rows retained<strong id="rows"></strong><small>before budget enforcement</small></div>
+</div>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+<p class="muted">The budget check compares a chosen limit with precomputed actual Python measurements. This page does not run Python, tokenize new inputs, or estimate billing.</p>
+</div>
+<div class="grid">
+<section class="card"><h2>Before · full fixture</h2><pre id="raw" tabindex="0"></pre></section>
+<section class="card"><h2>After · returned result</h2><pre id="output" tabindex="0"></pre></section>
+</div>
+<section class="card"><h2>Trusted projection contract</h2><pre id="policy" tabindex="0"></pre><details><summary>Reproduce in Python</summary><pre id="command"></pre></details></section>
+<footer>Early alpha. The selected policy may omit information essential to other tasks. Projection is not authorization or semantic validation. Counts exclude message framing and the CLI newline. USGS source provenance: <a href="https://github.com/Akashsinghpanwar/toolslice/tree/main/examples/usgs">fixture documentation</a>. <a href="https://github.com/Akashsinghpanwar/toolslice">Source, tests and license</a>.</footer>
+</main>
+<script id="playground-data" type="application/json">__PLAYGROUND_DATA__</script>
+<script id="playground-ui">
+"use strict";
+const data=JSON.parse(document.getElementById("playground-data").textContent);
+const byId=id=>document.getElementById(id);
+const selected=()=>data.datasets.find(x=>x.key===byId("dataset").value);
+const unit=()=>byId("unit").value;
+const limit=()=>selected().metrics["output_"+unit()];
+const pretty=value=>JSON.stringify(value,null,2);
+function render(){
+  const d=selected(), m=d.metrics, u=unit();
+  const before=m["source_"+u], after=m["output_"+u];
+  const budget=Number(byId("budget").value);
+  const valid=Number.isSafeInteger(budget)&&budget>=1;
+  const pass=valid&&budget>=after;
+  byId("sizes").textContent=before.toLocaleString("en-US")+" → "+after.toLocaleString("en-US");
+  byId("unit-label").textContent=u==="bytes"?"compact UTF-8 bytes":data.tokenizer;
+  byId("savings").textContent=(100*(before-after)/before).toFixed(2)+"%";
+  byId("rows").textContent=d.output_rows+" / "+d.source_rows;
+  byId("attribution").textContent=d.attribution;
+  byId("raw").textContent=pretty(d.raw);
+  byId("policy").textContent=pretty(d.policy);
+  byId("output").textContent=pass?pretty(d.output):"No JSON returned.";
+  const status=byId("status");
+  status.className="status "+(pass?"pass":"fail");
+  status.textContent=!valid?"Invalid budget: use a positive safe integer.":pass?
+    "PASS — complete result fits.":"REFUSED — complete result exceeds budget; no truncation or raw fallback.";
+  const files=d.key==="issues"?"examples/issues.json examples/policy.json":"examples/usgs/source.json examples/usgs/policy.json";
+  const flags=u==="bytes"?"--max-bytes ":"--encoding o200k_base --max-tokens ";
+  byId("command").textContent=valid?"python -m toolslice "+files+" "+flags+budget+" --report":"Set a valid budget first.";
+}
+function reset(){byId("budget").value=String(limit());render()}
+byId("dataset").addEventListener("change",reset);
+byId("unit").addEventListener("change",reset);
+byId("budget").addEventListener("input",render);
+byId("exact").addEventListener("click",reset);
+byId("tight").addEventListener("click",()=>{byId("budget").value=String(limit()-1);render()});
+reset();
+</script>
+</body>
+</html>

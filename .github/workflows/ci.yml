@@ -41,3 +41,17 @@ jobs:
           python -c 'import toolslice; from importlib.metadata import version; assert toolslice.__version__ == version("toolslice")'
       - run: python -m pip install mcp==1.29.0
       - run: python -m unittest discover -s tests -p test_mcp_demo.py -v
+  playground:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install tiktoken==0.14.0
+      - run: python -m examples.build_playground --check
+      - run: python -m unittest discover -s tests -p test_playground.py -v
+      - run: node tests/playground_ui.cjs
