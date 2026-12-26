@@ -15,38 +15,65 @@ Reduction                        96.75%
 Rows retained                    20 / 20
 ```
 
-These are compact UTF-8 JSON bytes measured on the included synthetic example,
-not measured API tokens, billing savings, or an accuracy benchmark. Real
-savings depend on the payload, model, and application.
+These are compact UTF-8 JSON bytes measured on the included synthetic example.
+On a second, real historical USGS catalog subset, the same approach preserves
+all 23 input events and reduces literal JSON tokens from 5,940 to 1,989
+(66.52%, `o200k_base`). Neither experiment measures API billing, full prompt
+cost or model accuracy.
+
+[Try the offline playground](#interactive-playground) ·
+[Reproduce the real USGS example](examples/usgs/README.md) ·
+[Initial alpha release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.1.0)
 
 ## Interactive playground
 
-[Download the standalone HTML demo](docs/index.html) and open it locally.
-Inspect both included fixtures, trusted policies, actual projected outputs,
-and measured byte and token counts. Try a budget exactly equal to the result,
-then one below it: the complete output is refused rather than truncated.
-The page is offline, with no upload or telemetry. The browser checks budgets
+**No installation:** open the [pinned standalone HTML file on GitHub](https://github.com/Akashsinghpanwar/toolslice/blob/f81c797c3213d9369bbc7ab3c9e8b430151c4151/docs/index.html),
+use GitHub's download/raw-file control to save `index.html`, then open it
+locally in your browser. GitHub's source viewer does not execute the demo.
+
+Inspect both fixtures, trusted policies, actual projected outputs and measured
+byte and token counts. Try a budget exactly equal to the result, then one
+below it: the complete output is refused rather than truncated. The page
+works offline, with no upload or telemetry. The browser compares budgets
 against precomputed Python results; it does not execute arbitrary projection
 policies or tokenize new inputs.
 
-Regenerate with `python -m pip install tiktoken==0.14.0` and
-`python -m examples.build_playground`.
+The initial v0.1.0 release predates the playground, USGS fixture and policy
+compatibility comparison. Use the demo-capable checkout below, not the alpha
+archive, to regenerate the page with `python -m pip install tiktoken==0.14.0`
+and `python -m examples.build_playground`.
 
 ## Install
 
-Python 3.10+. Install directly from the public repository:
+**Initial alpha (v0.1.0):** Python 3.10+. Install the exact published tag:
 
 ```sh
-python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git'
+python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git@v0.1.0'
 toolslice --help
 ```
 
-Pin a commit for reproducibility; this installs the current main branch.
-No PyPI distribution is claimed yet. Clone the repository to access demos.
+This installs the initial core, schema generation and optional tokenizer
+support. No PyPI distribution is claimed yet.
+
+**Current examples and integrations:** clone a specific CI-green,
+demo-capable revision, containing the examples described below. The core
+can be run from the repository without installation.
+
+```sh
+git clone https://github.com/Akashsinghpanwar/toolslice.git
+cd toolslice
+git checkout --detach f81c797c3213d9369bbc7ab3c9e8b430151c4151
+# Optional: install this checkout's CLI and Python package
+python -m pip install -e .
+```
+
+The [CI run for that revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/51988054469)
+passed all seven jobs. Use separate virtual environments when switching
+between the alpha and development checkout.
 
 ## Try it in 30 seconds
 
-Clone this repository, then run with Python 3.10+:
+From the demo-capable checkout above, run:
 
 ```sh
 python -m toolslice examples/issues.json examples/policy.json --report
