@@ -15,3 +15,12 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: python -m unittest discover -s tests -v
       - run: python -m toolslice examples/issues.json examples/policy.json --report
+  optional-tokenizer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install tiktoken==0.14.0
+      - run: python -m unittest discover -s tests -p test_tokens.py -v

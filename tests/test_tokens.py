@@ -1,0 +1,82 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+from unittest.mock import patch
+
+from toolslice import BudgetExceeded, ContractError, compile_policy, encode, project
+
+ROOT = Path(__file__).resolve().parents[1]
+POLICY = {"type":"object","fields":{"text":{"type":"string"}}}
+
+
+class TokenContractTests(unittest.TestCase):
+    def test_invalid_options(self):
+        for kwargs in [{"max_tokens":10}, {"max_tokens":0,"encoding":"o200k_base"},
+                       {"max_tokens":True,"encoding":"o200k_base"}, {"encoding":""},
+                       {"encoding":123}]:
+            with self.subTest(kwargs=kwargs),self.assertRaises(ContractError):
+                project({"text":"hello"}, POLICY, **kwargs)
+
+    def test_missing_optional_dependency(self):
+        with patch.dict(sys.modules, {"tiktoken":None}):
+            with self.assertRaisesRegex(ContractError, "optional tiktoken"):
+                project({"text":"hello"}, POLICY, encoding="o200k_base")
+
+    def test_byte_budget_first(self):
+        with patch.dict(sys.modules, {"tiktoken":None}):
+            with self.assertRaisesRegex(BudgetExceeded, "bytes"):
+                project({"text":"hello"}, POLICY, max_bytes=1, encoding="o200k_base")
+
+    def test_cli_no_encoding_budget_fails(self):
+        r=subprocess.run([sys.executable,"-m","toolslice","examples/issues.json","examples/policy.json",
+                          "--max-tokens","100"],cwd=ROOT,capture_output=True)
+        self.assertEqual(r.returncode,2)
+        self.assertEqual(r.stdout,b"")
+
+
+class RealTokenizerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        try:
+            import tiktoken
+        except ImportError:
+            raise unittest.SkipTest("optional tiktoken dependency not installed")
+        cls.codec = tiktoken.get_encoding("o200k_base")
+
+    def test_real_token_counts_and_exact_budget(self):
+        source={"text":"£😀 hello <|endoftext|>","unused":"extra "*40}
+        compiled=compile_policy(POLICY)
+        result=compiled.project(source, encoding="o200k_base")
+        self.assertEqual(result.source_tokens,len(self.codec.encode_ordinary(encode(source).decode())))
+        self.assertEqual(result.output_tokens,len(self.codec.encode_ordinary(encode(result.value).decode())))
+        self.assertEqual(result.report()["saved_tokens"],result.source_tokens-result.output_tokens)
+        self.assertEqual(compiled.project(source,encoding="o200k_base",max_tokens=result.output_tokens),result)
+        with self.assertRaisesRegex(BudgetExceeded, "tokens"):
+            compiled.project(source,encoding="o200k_base",max_tokens=result.output_tokens-1)
+
+    def test_invalid_encoding_fails(self):
+        with self.assertRaisesRegex(ContractError, "requested tokenizer"):
+            project({"text":"hello"},POLICY,encoding="unknown-encoding")
+
+    def test_synthetic_example_real_counts(self):
+        p=json.loads((ROOT/"examples/policy.json").read_text())
+        source=json.loads((ROOT/"examples/issues.json").read_text())
+        result=project(source,p,encoding="o200k_base")
+        self.assertEqual(result.source_tokens,4949)
+        self.assertEqual(result.output_tokens,310)
+        self.assertEqual(result.report()["saved_tokens"],4639)
+
+    def test_cli_budget_no_output(self):
+        r=subprocess.run([sys.executable,"-m","toolslice","examples/issues.json","examples/policy.json",
+                          "--encoding","o200k_base","--max-tokens","309"],cwd=ROOT,capture_output=True)
+        self.assertEqual(r.returncode,1,r.stderr)
+        self.assertEqual(r.stdout,b"")
+
+    def test_cli_valid_report(self):
+        r=subprocess.run([sys.executable,"-m","toolslice","examples/issues.json","examples/policy.json",
+                          "--encoding","o200k_base","--max-tokens","310","--report"],cwd=ROOT,capture_output=True)
+        self.assertEqual(r.returncode,0,r.stderr)
+        self.assertEqual(len(json.loads(r.stdout)["issues"]),20)
+        self.assertEqual(json.loads(r.stderr)["output_tokens"],310)

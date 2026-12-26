@@ -5,7 +5,8 @@
 ToolSlice selects only the fields your tool consumer actually needs, verifies
 their types, preserves array order and length, and refuses to silently
 truncate required information. Local Python library and CLI, no model,
-network, telemetry or runtime dependencies.
+network, telemetry or required runtime dependencies. Optional token counting
+uses a local tokenizer after its vocabulary is installed.
 
 ```text
 Synthetic issue-list payload     33,522 bytes
@@ -34,9 +35,35 @@ python -m toolslice examples/issues.json examples/policy.json --max-bytes 5
 # exit 1; no JSON output
 ```
 
-Exit 0: complete projected JSON. Exit 1: selected output exceeds byte budget.
+Exit 0: complete projected JSON. Exit 1: selected output exceeds a byte or token budget.
 Exit 2: invalid input, missing required field, mismatched type, or invalid policy.
 No error falls back to returning the original payload.
+
+## Measure and cap real JSON token counts
+
+Install the optional tokenizer from the cloned repo:
+
+```sh
+python -m pip install '.[tokens]'
+python -m toolslice examples/issues.json examples/policy.json --encoding o200k_base --report
+# source_tokens: 4949, output_tokens: 310, saved_tokens: 4639
+
+python -m toolslice examples/issues.json examples/policy.json --encoding o200k_base --max-tokens 309
+# exit 1; no JSON output
+```
+
+The included synthetic fixture measures **4,949 → 310 literal JSON tokens**
+(93.74% reduction) using [tiktoken](https://github.com/openai/tiktoken) 0.14.0, `o200k_base`. This measures the
+compact serialized JSON, not message framing, other prompt context, model
+output, or API billing. Choose the encoding appropriate to your application.
+First use may fetch the public tokenizer vocabulary; actual JSON is tokenized
+locally, never sent to an API. Special-token-looking strings are counted as
+literal text. The CLI's final newline is not included.
+
+Python: `project(raw, policy, encoding="o200k_base", max_tokens=500)` (also
+supported by a compiled policy). If you specify both byte and token limits,
+both must pass. Missing tokenizer, invalid encoding, or invalid options fail
+closed (exit 2); no approximate byte-to-token conversion or raw fallback.
 
 ## Use it in your agent
 
@@ -116,7 +143,8 @@ such as 1.0 valid integers; ToolSlice's Python integer policy is stricter.
   values, not the original number spelling or formatting; Python floats use
   binary floating-point. Use strings for exact decimal amounts if needed.
 - `max_bytes` is a hard bound on compact JSON bytes (the CLI adds one newline).
-  It does not enforce a model's tokenizer or API token budget.
+  An optional named encoding enforces the literal JSON token count, not the
+  provider's total request budget.
 
 ToolSlice does not summarize or infer relevance, enforce authorization,
 automatically detect secrets, or prove that selected fields are safe or
@@ -138,7 +166,7 @@ It is an early prototype, not a new protocol standard or an MCP proxy.
 
 - SDK adapters for supported agent frameworks.
 - Contract diff and regression checking before changing a policy.
-- Realistic openly licensed payloads and reproducible token counts using optional tokenizers.
+- Realistic openly licensed payloads and additional tokenizer comparisons.
 - Tiny browser demo and package release.
 
 ```sh

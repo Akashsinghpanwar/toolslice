@@ -112,8 +112,9 @@ class CompiledPolicy:
         _validate_json(policy)
         object.__setattr__(self, "_root", _compile_node(policy))
 
-    def project(self, source: Any, *, max_bytes: int | None = None) -> SliceResult:
-        return project(source, self, max_bytes=max_bytes)
+    def project(self, source: Any, *, max_bytes: int | None = None,
+                encoding: str | None = None, max_tokens: int | None = None) -> SliceResult:
+        return project(source, self, max_bytes=max_bytes, encoding=encoding, max_tokens=max_tokens)
 
     def output_schema(self) -> dict[str, Any]:
         from .schema import output_schema
@@ -154,6 +155,9 @@ class SliceResult:
     value: Any
     source_bytes: int
     output_bytes: int
+    encoding: str | None = None
+    source_tokens: int | None = None
+    output_tokens: int | None = None
 
     @property
     def saved_bytes(self) -> int:
@@ -164,11 +168,18 @@ class SliceResult:
         return round(100 * self.saved_bytes / self.source_bytes, 2)
 
     def report(self) -> dict[str, Any]:
-        return {"source_bytes": self.source_bytes, "output_bytes": self.output_bytes,
-                "saved_bytes": self.saved_bytes, "reduction_pct": self.reduction_pct}
+        report = {"source_bytes": self.source_bytes, "output_bytes": self.output_bytes,
+                  "saved_bytes": self.saved_bytes, "reduction_pct": self.reduction_pct}
+        if self.encoding is not None:
+            report.update(encoding=self.encoding, source_tokens=self.source_tokens,
+                          output_tokens=self.output_tokens,
+                          saved_tokens=self.source_tokens - self.output_tokens)
+        return report
 
 
-def project(source: Any, policy: dict[str, Any] | CompiledPolicy, *, max_bytes: int | None = None) -> SliceResult:
+def project(source: Any, policy: dict[str, Any] | CompiledPolicy, *,
+            max_bytes: int | None = None, encoding: str | None = None,
+            max_tokens: int | None = None) -> SliceResult:
     """Return only developer-selected fields; never coerce, truncate or skip rows.
 
     Raises ContractError on any missing required value or mismatched type,
@@ -176,13 +187,26 @@ def project(source: Any, policy: dict[str, Any] | CompiledPolicy, *, max_bytes: 
     """
     if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 1):
         raise ContractError("max_bytes must be a positive integer")
+    if encoding is not None and (type(encoding) is not str or not encoding.strip()):
+        raise ContractError("encoding must be a nonempty tiktoken encoding name")
+    if max_tokens is not None and (type(max_tokens) is not int or max_tokens < 1):
+        raise ContractError("max_tokens must be a positive integer")
+    if max_tokens is not None and encoding is None:
+        raise ContractError("max_tokens requires an explicit encoding")
     _validate_json(source)
     compiled = compile_policy(policy)
     output = _slice(source, compiled._root)
     try:
-        before, after = len(encode(source)), len(encode(output))
+        source_json, output_json = encode(source), encode(output)
+        before, after = len(source_json), len(output_json)
     except (ValueError, UnicodeError) as exc:
         raise ContractError("input is not valid UTF-8 JSON") from exc
     if max_bytes is not None and after > max_bytes:
         raise BudgetExceeded(f"selected output requires {after} bytes; budget is {max_bytes}")
+    if encoding is not None:
+        from .tokenizer import count_tokens
+        source_tokens, output_tokens = count_tokens(source_json, output_json, encoding)
+        if max_tokens is not None and output_tokens > max_tokens:
+            raise BudgetExceeded(f"selected output requires {output_tokens} tokens; budget is {max_tokens}")
+        return SliceResult(output, before, after, encoding, source_tokens, output_tokens)
     return SliceResult(output, before, after)

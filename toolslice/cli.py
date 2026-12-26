@@ -31,9 +31,11 @@ def main(argv=None):
     parser.add_argument("policy", nargs="?", help="JSON field contract")
     parser.add_argument("--schema", action="store_true", help="emit the policy's derived output JSON Schema")
     parser.add_argument("--max-bytes", type=int)
+    parser.add_argument("--encoding", help="optional tiktoken encoding name")
+    parser.add_argument("--max-tokens", type=int, help="hard literal JSON token budget; requires --encoding")
     parser.add_argument("--report", action="store_true", help="write size report to stderr")
     args = parser.parse_args(argv)
-    if args.schema and (args.policy is not None or args.max_bytes is not None or args.report):
+    if args.schema and (args.policy is not None or args.max_bytes is not None or args.report or args.encoding is not None or args.max_tokens is not None):
         parser.error("--schema takes one policy file and no projection options")
     if not args.schema and args.policy is None:
         parser.error("a policy file is required")
@@ -43,7 +45,8 @@ def main(argv=None):
         if args.schema:
             sys.stdout.buffer.write(encode(output_schema(_load(args.source))) + b"\n")
             return 0
-        result = project(_load(args.source), _load(args.policy), max_bytes=args.max_bytes)
+        result = project(_load(args.source), _load(args.policy), max_bytes=args.max_bytes,
+                         encoding=args.encoding, max_tokens=args.max_tokens)
         sys.stdout.buffer.write(encode(result.value) + b"\n")
         if args.report:
             print(json.dumps(result.report()), file=sys.stderr)
