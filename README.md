@@ -53,7 +53,9 @@ toolslice --help
 ```
 
 This installs the initial core, schema generation and optional tokenizer
-support. No PyPI distribution is claimed yet.
+support. No PyPI distribution is claimed yet. New development builds
+identify themselves as `0.2.0.dev0`; this is not a published release.
+See [the release checklist](RELEASING.md) for package verification.
 
 **Current examples and integrations:** clone a specific CI-green,
 demo-capable revision, containing the playground and USGS examples. The core

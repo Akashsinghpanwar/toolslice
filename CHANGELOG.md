@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## Unreleased (0.2.0.dev0)
+
+- Separate development version and package metadata checks for future releases.
 
 - Actual LangChain MCPAdapter demo separates projected text from authorized full application artifact.
 
