@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Actual LangChain MCPAdapter demo separates projected text from authorized full application artifact.
+
 - Offline interactive playground using actual projections and token measurements.
 
 - Bidirectional closed output-contract compatibility report and CI CLI.

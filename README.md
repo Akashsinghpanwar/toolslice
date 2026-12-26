@@ -56,7 +56,7 @@ This installs the initial core, schema generation and optional tokenizer
 support. No PyPI distribution is claimed yet.
 
 **Current examples and integrations:** clone a specific CI-green,
-demo-capable revision, containing the examples described below. The core
+demo-capable revision, containing the playground and USGS examples. The core
 can be run from the repository without installation.
 
 ```sh
@@ -250,6 +250,16 @@ checks and API retrieval upstream of this trusted server-side boundary.
 This is a read-only local demo, not a general-purpose MCP proxy; it never
 contacts an external API. The measured JSON count applies to one compact
 projection, not the total MCP envelope or both copies in the tool result.
+
+### LangChain MCP: separate model-visible text from the application artifact
+
+The development branch includes an [actual local MCPAdapter example](examples/LANGCHAIN_MCP.md).
+A FastMCP server returns the 23-event USGS fixture as the authorized
+application artifact and emits only the typed projection as model-visible
+text (1,989 literal JSON tokens versus 5,940 in the full serialization).
+A one-token-too-small budget produces an explicit error with no raw
+fallback. This measures the message boundary, not billing or wire size.
+No model calls; optional beta SDKs are pinned in the tutorial.
 
 ## Contract format
 
