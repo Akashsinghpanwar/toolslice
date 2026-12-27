@@ -22,9 +22,12 @@ all 23 input events and reduces literal JSON tokens from 5,940 to 1,989
 cost or model accuracy.
 
 [Try the offline playground](#interactive-playground) ·
+[Read the field-projection walkthrough](docs/developer-article.md) ·
 [Read the practical USGS tutorial](examples/usgs/tutorial.md) ·
 [Initial alpha release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.1.0) ·
 [Report a use case or regression](https://github.com/Akashsinghpanwar/toolslice/issues/new/choose)
+
+![Measured synthetic issue-list projection: 4,949 to 310 literal JSON tokens, all 20 rows preserved, refuse incomplete or oversize output.](docs/projection-flow.png)
 
 ## Interactive playground
 
@@ -59,18 +62,19 @@ identify themselves as `0.2.0.dev0`; this is not a published release.
 See [the release checklist](RELEASING.md) for package verification.
 
 **Current examples and integrations:** clone a specific CI-green,
-development revision containing the playground, USGS, compatibility and
-LangChain MCP and OpenAI Responses examples. The core can be run without installation.
+development revision containing the playground, USGS fixture, compatibility
+checker, and LangChain MCP and OpenAI Responses examples. The core can be
+run without installation.
 
 ```sh
 git clone https://github.com/Akashsinghpanwar/toolslice.git
 cd toolslice
-git checkout --detach 207f0954b599ba463a4ffe962f0b3120e73b383c
+git checkout --detach 967de01a0559c12262d4e287aa5b6eb2a8ee2ca7
 # Optional: install this checkout's CLI and Python package
 python -m pip install -e .
 ```
 
-The [CI run for that revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52107391705)
+The [CI run for that revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52114879236)
 passed all nine jobs. Use separate virtual environments when switching
 between the alpha and development checkout.
 
@@ -180,7 +184,7 @@ a dictionary or a compiled policy.
 ### Return the payload without calculating a savings report
 
 If the application needs only the compact JSON, use the payload-only API
-in a newer development checkout containing this feature:
+in the pinned development checkout above:
 
 ```python
 from toolslice import compile_policy, project_payload
@@ -295,7 +299,7 @@ SDK would send. It preserves the function call ID and all 20 synthetic
 issues, projects the literal JSON to 310 tokens, and aborts before the
 SDK request on a 309-token budget or a missing required field. No model,
 credentials, or live provider calls. The pinned checkout above includes the
-original example; the newest version uses the payload-only API below.
+example using the payload-only API.
 
 ## Contract format
 
