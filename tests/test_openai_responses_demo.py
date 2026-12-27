@@ -1,0 +1,75 @@
+import copy
+from importlib.metadata import PackageNotFoundError, version
+import json
+import unittest
+from unittest.mock import patch
+
+from toolslice import BudgetExceeded, ContractError, compile_policy, project
+
+try:
+    SDK_SUPPORTED = version("openai") == "3.76.1" and version("tiktoken") == "0.14.0"
+except PackageNotFoundError:
+    SDK_SUPPORTED = False
+
+
+@unittest.skipUnless(SDK_SUPPORTED, "optional demo requires openai==3.76.1 and tiktoken==0.14.0")
+class OpenAIResponsesDemoTests(unittest.TestCase):
+    def test_real_sdk_serializes_only_projection(self):
+        from examples.openai_responses_demo import load_fixture, offline_request
+        raw, policy = load_fixture()
+        before = copy.deepcopy(raw)
+        expected = project(raw, policy, encoding="o200k_base")
+        body = offline_request(raw, policy)
+        self.assertEqual(body["previous_response_id"], "resp_origin_fixture")
+        self.assertFalse(body["store"])
+        self.assertEqual(len(body["input"]), 1)
+        item = body["input"][0]
+        self.assertEqual(set(item), {"type", "call_id", "output"})
+        self.assertEqual(item["type"], "function_call_output")
+        self.assertEqual(item["call_id"], "call_fixture")
+        self.assertEqual(json.loads(item["output"]), expected.value)
+        self.assertEqual(len(json.loads(item["output"])["issues"]), 20)
+        self.assertNotIn("description", item["output"])
+        self.assertNotIn("description", json.dumps(body))
+        self.assertEqual(expected.output_tokens, 310)
+        self.assertEqual(raw, before)
+
+    def test_one_below_budget_refuses_before_transport(self):
+        from examples.openai_responses_demo import load_fixture, offline_request
+        with patch("examples.openai_responses_demo.OpenAI") as client:
+            with self.assertRaises(BudgetExceeded):
+                offline_request(*load_fixture(), max_tokens=309)
+            client.assert_not_called()
+
+    def test_missing_required_field_refuses_before_transport(self):
+        from examples.openai_responses_demo import load_fixture, offline_request
+        raw, policy = load_fixture()
+        del raw["issues"][0]["id"]
+        with patch("examples.openai_responses_demo.OpenAI") as client:
+            with self.assertRaises(ContractError):
+                offline_request(raw, policy)
+            client.assert_not_called()
+
+    def test_rejects_unexpected_tool_call_or_arguments(self):
+        from examples.openai_responses_demo import function_output, load_fixture
+        from openai.types.responses import ResponseFunctionToolCall
+        raw, policy = load_fixture()
+        contract = compile_policy(policy)
+        for name, arguments in (("wrong_tool", "{}"), ("list_issues", '{"extra":true}'),
+                                ("list_issues", "malformed"), ("list_issues", "[]")):
+            with self.subTest(name=name, arguments=arguments):
+                call = ResponseFunctionToolCall(type="function_call", id="fc_fixture",
+                                                call_id="call_fixture", name=name,
+                                                arguments=arguments, status="completed")
+                with self.assertRaises(ContractError):
+                    function_output(call, raw, contract)
+
+    def test_rejects_incomplete_call(self):
+        from examples.openai_responses_demo import function_output, load_fixture
+        from openai.types.responses import ResponseFunctionToolCall
+        raw, policy = load_fixture()
+        call = ResponseFunctionToolCall(type="function_call", name="list_issues",
+                                        call_id="call_fixture", arguments="{}",
+                                        status="incomplete")
+        with self.assertRaises(ContractError):
+            function_output(call, raw, compile_policy(policy))

@@ -2,6 +2,8 @@
 
 ## Unreleased (0.2.0.dev0)
 
+- Offline OpenAI Responses SDK example verifies the actual serialized function output and fail-closed request boundary.
+
 - Separate development version and package metadata checks for future releases.
 
 - Actual LangChain MCPAdapter demo separates projected text from authorized full application artifact.

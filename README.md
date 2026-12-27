@@ -65,12 +65,12 @@ LangChain MCP examples. The core can be run without installation.
 ```sh
 git clone https://github.com/Akashsinghpanwar/toolslice.git
 cd toolslice
-git checkout --detach 7c7194ab138ad5b906b543efbf1bae92b1f87a5c
+git checkout --detach 0c3a1d061808559c0788b1248b9264788376c573
 # Optional: install this checkout's CLI and Python package
 python -m pip install -e .
 ```
 
-The [CI run for that revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52016424919)
+The [CI run for that revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52023970638)
 passed all eight jobs. Use separate virtual environments when switching
 between the alpha and development checkout.
 
@@ -263,6 +263,16 @@ text (1,989 literal JSON tokens versus 5,940 in the full serialization).
 A one-token-too-small budget produces an explicit error with no raw
 fallback. This measures the message boundary, not billing or wire size.
 No model calls; optional beta SDKs are pinned in the tutorial.
+
+### OpenAI Responses API: send only the contracted function output
+
+The [offline Responses example](examples/OPENAI_RESPONSES.md) uses the real
+OpenAI Python SDK with a mock HTTP transport to capture exactly what the
+SDK would send. It preserves the function call ID and all 20 synthetic
+issues, projects the literal JSON to 310 tokens, and aborts before the
+SDK request on a 309-token budget or a missing required field. No model,
+credentials, or live provider calls. Use a newer development checkout
+containing the example (after the pinned checkout above).
 
 ## Contract format
 
