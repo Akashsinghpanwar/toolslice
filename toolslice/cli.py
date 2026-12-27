@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import sys
-from .core import BudgetExceeded, ContractError, encode, project
+from .core import BudgetExceeded, ContractError, encode, project, project_payload
 from .schema import output_schema
 from .compatibility import compare_policies
 
@@ -54,11 +54,15 @@ def main(argv=None):
             report = compare_policies(_load(args.source), _load(args.policy))
             sys.stdout.buffer.write(encode(report) + b"\n")
             return 0 if report["old_accepts_new_outputs"] else 1
-        result = project(_load(args.source), _load(args.policy), max_bytes=args.max_bytes,
-                         encoding=args.encoding, max_tokens=args.max_tokens)
-        sys.stdout.buffer.write(encode(result.value) + b"\n")
+        source, policy = _load(args.source), _load(args.policy)
+        options = {"max_bytes": args.max_bytes, "encoding": args.encoding,
+                   "max_tokens": args.max_tokens}
         if args.report:
+            result = project(source, policy, **options)
+            sys.stdout.buffer.write(encode(result.value) + b"\n")
             print(json.dumps(result.report()), file=sys.stderr)
+        else:
+            sys.stdout.buffer.write(project_payload(source, policy, **options) + b"\n")
         return 0
     except BudgetExceeded as exc:
         print(f"toolslice: {exc}", file=sys.stderr)

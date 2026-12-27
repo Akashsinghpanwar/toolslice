@@ -5,7 +5,7 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from toolslice import BudgetExceeded, ContractError, compile_policy, encode, project
+from toolslice import BudgetExceeded, ContractError, compile_policy, encode, project, project_payload
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = {"type":"object","fields":{"text":{"type":"string"}}}
@@ -89,3 +89,18 @@ class RealTokenizerTests(unittest.TestCase):
         self.assertEqual(r.returncode,0,r.stderr)
         self.assertEqual(len(json.loads(r.stdout)["issues"]),20)
         self.assertEqual(json.loads(r.stderr)["output_tokens"],310)
+
+    def test_payload_only_tokenizes_projected_json(self):
+        from unittest.mock import Mock
+        raw = {"text":"£😀 hello <|endoftext|>", "unused":"noise " * 1000}
+        expected = encode(project(raw, POLICY).value)
+        budget = len(self.codec.encode_ordinary(expected.decode()))
+        codec = Mock(wraps=self.codec)
+        with patch("tiktoken.get_encoding", return_value=codec):
+            self.assertEqual(project_payload(raw,POLICY,encoding="o200k_base",
+                                             max_tokens=budget),expected)
+        codec.encode_ordinary.assert_called_once_with(expected.decode())
+        with self.assertRaises(BudgetExceeded):
+            project_payload(raw,POLICY,encoding="o200k_base",max_tokens=budget-1)
+        with self.assertRaises(ContractError):
+            project_payload(raw,POLICY,encoding="unknown-encoding")

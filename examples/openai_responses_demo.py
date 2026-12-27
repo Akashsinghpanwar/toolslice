@@ -10,7 +10,7 @@ import httpx2
 from openai import OpenAI
 from openai.types.responses import ResponseFunctionToolCall
 
-from toolslice import ContractError, compile_policy, encode
+from toolslice import ContractError, compile_policy
 
 HERE = Path(__file__).resolve().parent
 TOOL_NAME = "list_issues"
@@ -37,9 +37,9 @@ def function_output(call: ResponseFunctionToolCall, raw, contract, *, max_tokens
         raise ContractError("invalid tool arguments") from None
     if arguments != {}:
         raise ContractError("unexpected tool arguments")
-    result = contract.project(raw, encoding="o200k_base", max_tokens=max_tokens)
+    payload = contract.payload(raw, encoding="o200k_base", max_tokens=max_tokens)
     return {"type": "function_call_output", "call_id": call.call_id,
-            "output": encode(result.value).decode("utf-8")}
+            "output": payload.decode("utf-8")}
 
 
 def offline_request(raw, policy, *, max_tokens=310):

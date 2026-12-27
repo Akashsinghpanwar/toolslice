@@ -2,6 +2,8 @@
 
 ## Unreleased (0.2.0.dev0)
 
+- Payload-only API and report-free CLI avoid full-source serialization and tokenization while retaining validation and exact output budgets.
+
 - Offline OpenAI Responses SDK example verifies the actual serialized function output and fail-closed request boundary.
 
 - Separate development version and package metadata checks for future releases.

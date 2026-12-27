@@ -60,18 +60,18 @@ See [the release checklist](RELEASING.md) for package verification.
 
 **Current examples and integrations:** clone a specific CI-green,
 development revision containing the playground, USGS, compatibility and
-LangChain MCP examples. The core can be run without installation.
+LangChain MCP and OpenAI Responses examples. The core can be run without installation.
 
 ```sh
 git clone https://github.com/Akashsinghpanwar/toolslice.git
 cd toolslice
-git checkout --detach 0c3a1d061808559c0788b1248b9264788376c573
+git checkout --detach 207f0954b599ba463a4ffe962f0b3120e73b383c
 # Optional: install this checkout's CLI and Python package
 python -m pip install -e .
 ```
 
-The [CI run for that revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52023970638)
-passed all eight jobs. Use separate virtual environments when switching
+The [CI run for that revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52107391705)
+passed all nine jobs. Use separate virtual environments when switching
 between the alpha and development checkout.
 
 ## Try it in 30 seconds
@@ -177,6 +177,29 @@ the contract. Do not mutate the input payload during a call. The ordinary
 `project(raw, policy)` and `output_schema(policy)` APIs still work with either
 a dictionary or a compiled policy.
 
+### Return the payload without calculating a savings report
+
+If the application needs only the compact JSON, use the payload-only API
+in a newer development checkout containing this feature:
+
+```python
+from toolslice import compile_policy, project_payload
+
+contract = compile_policy(policy)
+body = contract.payload(raw, encoding="o200k_base", max_tokens=310)
+assert isinstance(body, bytes)
+# Equivalent: project_payload(raw, contract, encoding="o200k_base", max_tokens=310)
+```
+
+It returns the exact same compact UTF-8 bytes as `encode(project(raw, contract).value)`,
+validates even discarded fields, preserves all selected rows and enforces
+identical output bounds. It avoids serializing and tokenizing the entire original
+source just to compute savings. Use `project` if you need source sizes and
+reports. The CLI without `--report` uses the payload-only path; adding
+`--report` preserves metrics and the same stdout. There is still no partial
+output or raw fallback, and the full source is already in application memory.
+This does not reduce the upstream API payload size or enforce provider billing.
+
 ## Generate a schema for your tool consumer
 
 Create the JSON Schema representing the projected result:
@@ -271,8 +294,8 @@ OpenAI Python SDK with a mock HTTP transport to capture exactly what the
 SDK would send. It preserves the function call ID and all 20 synthetic
 issues, projects the literal JSON to 310 tokens, and aborts before the
 SDK request on a 309-token budget or a missing required field. No model,
-credentials, or live provider calls. Use a newer development checkout
-containing the example (after the pinned checkout above).
+credentials, or live provider calls. The pinned checkout above includes the
+original example; the newest version uses the payload-only API below.
 
 ## Contract format
 

@@ -42,7 +42,14 @@ def _validate_json(value: Any, depth: int = 0) -> None:
             _validate_json(v, depth + 1)
     elif type(value) is str:
         _valid_text(value)
-    elif value is None or type(value) in (int, bool):
+    elif type(value) is int:
+        # Validate JSON's runtime integer serialization limit even when a field
+        # is not selected and the full source is never serialized.
+        try:
+            str(value)
+        except ValueError as exc:
+            raise ContractError("integer cannot be serialized as JSON") from exc
+    elif value is None or type(value) is bool:
         return
     elif type(value) is float and math.isfinite(value):
         return
@@ -116,6 +123,12 @@ class CompiledPolicy:
                 encoding: str | None = None, max_tokens: int | None = None) -> SliceResult:
         return project(source, self, max_bytes=max_bytes, encoding=encoding, max_tokens=max_tokens)
 
+    def payload(self, source: Any, *, max_bytes: int | None = None,
+                encoding: str | None = None, max_tokens: int | None = None) -> bytes:
+        """Return only the contracted, budget-checked bytes without a source report."""
+        return project_payload(source, self, max_bytes=max_bytes, encoding=encoding,
+                               max_tokens=max_tokens)
+
     def output_schema(self) -> dict[str, Any]:
         from .schema import output_schema
         return output_schema(self)
@@ -177,14 +190,9 @@ class SliceResult:
         return report
 
 
-def project(source: Any, policy: dict[str, Any] | CompiledPolicy, *,
-            max_bytes: int | None = None, encoding: str | None = None,
-            max_tokens: int | None = None) -> SliceResult:
-    """Return only developer-selected fields; never coerce, truncate or skip rows.
-
-    Raises ContractError on any missing required value or mismatched type,
-    and BudgetExceeded if the complete result is too large. No raw fallback.
-    """
+def _prepare_projection(source: Any, policy: dict[str, Any] | CompiledPolicy,
+                        max_bytes: int | None, encoding: str | None,
+                        max_tokens: int | None) -> tuple[Any, bytes]:
     if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 1):
         raise ContractError("max_bytes must be a positive integer")
     if encoding is not None and (type(encoding) is not str or not encoding.strip()):
@@ -197,16 +205,52 @@ def project(source: Any, policy: dict[str, Any] | CompiledPolicy, *,
     compiled = compile_policy(policy)
     output = _slice(source, compiled._root)
     try:
-        source_json, output_json = encode(source), encode(output)
-        before, after = len(source_json), len(output_json)
+        output_json = encode(output)
     except (ValueError, UnicodeError) as exc:
         raise ContractError("input is not valid UTF-8 JSON") from exc
-    if max_bytes is not None and after > max_bytes:
-        raise BudgetExceeded(f"selected output requires {after} bytes; budget is {max_bytes}")
+    if max_bytes is not None and len(output_json) > max_bytes:
+        raise BudgetExceeded(f"selected output requires {len(output_json)} bytes; budget is {max_bytes}")
+    return output, output_json
+
+
+def _enforce_tokens(output_tokens: int, max_tokens: int | None) -> None:
+    if max_tokens is not None and output_tokens > max_tokens:
+        raise BudgetExceeded(f"selected output requires {output_tokens} tokens; budget is {max_tokens}")
+
+
+def project_payload(source: Any, policy: dict[str, Any] | CompiledPolicy, *,
+                    max_bytes: int | None = None, encoding: str | None = None,
+                    max_tokens: int | None = None) -> bytes:
+    """Return exact compact UTF-8 JSON bytes after strict validation and budgets.
+
+    Unlike project(), this does not serialize or tokenize the original source
+    to compute savings. It still validates the entire JSON input, including
+    omitted fields, and uses the same projection and output budget rules.
+    """
+    _, output_json = _prepare_projection(source, policy, max_bytes, encoding, max_tokens)
+    if encoding is not None:
+        from .tokenizer import count_output_tokens
+        _enforce_tokens(count_output_tokens(output_json, encoding), max_tokens)
+    return output_json
+
+
+def project(source: Any, policy: dict[str, Any] | CompiledPolicy, *,
+            max_bytes: int | None = None, encoding: str | None = None,
+            max_tokens: int | None = None) -> SliceResult:
+    """Return only developer-selected fields; never coerce, truncate or skip rows.
+
+    Raises ContractError on any missing required value or mismatched type,
+    and BudgetExceeded if the complete result is too large. No raw fallback.
+    """
+    output, output_json = _prepare_projection(source, policy, max_bytes, encoding, max_tokens)
+    try:
+        source_json = encode(source)
+    except (ValueError, UnicodeError) as exc:
+        raise ContractError("input is not valid UTF-8 JSON") from exc
+    before, after = len(source_json), len(output_json)
     if encoding is not None:
         from .tokenizer import count_tokens
         source_tokens, output_tokens = count_tokens(source_json, output_json, encoding)
-        if max_tokens is not None and output_tokens > max_tokens:
-            raise BudgetExceeded(f"selected output requires {output_tokens} tokens; budget is {max_tokens}")
+        _enforce_tokens(output_tokens, max_tokens)
         return SliceResult(output, before, after, encoding, source_tokens, output_tokens)
     return SliceResult(output, before, after)

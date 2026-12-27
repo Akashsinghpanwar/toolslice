@@ -39,22 +39,24 @@ Responses request or an estimate of billing.
 ## Adapt the boundary to your app
 
 ```python
-from toolslice import ContractError, compile_policy, encode
+from toolslice import ContractError, compile_policy
 
 contract = compile_policy(policy)  # trusted application configuration
 
 def make_output(call, authorized_raw):
-    projected = contract.project(authorized_raw, encoding="o200k_base",
-                                 max_tokens=310)
+    payload = contract.payload(authorized_raw, encoding="o200k_base",
+                               max_tokens=310)
     return {
         "type": "function_call_output",
         "call_id": call.call_id,
-        "output": encode(projected.value).decode("utf-8"),
+        "output": payload.decode("utf-8"),
     }
 ```
 
 Use this only after validating the tool name/arguments and permission to
-read the upstream source. The example rejects unexpected names or arguments.
+read the upstream source. The example rejects unexpected names or arguments. The payload-only API
+validates the full source but avoids tokenizing the discarded fields for a
+source-savings report.
 The application should associate the output with the actual originating
 response and call ID, and pass the item to its normal Responses API
 continuation flow. Never use the synthetic IDs or model in the example in
