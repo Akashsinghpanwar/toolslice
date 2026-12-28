@@ -69,3 +69,10 @@ ToolSlice is not a permission, data-loss prevention, prompt-injection, or
 semantic summarization layer. Some tasks legitimately require omitted
 fields. Choose and validate your consumer contract before deployment, and
 evaluate accuracy and full prompt usage separately.
+
+In the latest development checkout, the adapter also accepts raw UTF-8 tool
+JSON text or bytes via `project_json_payload`. This refuses nested duplicate
+keys before a permissive JSON parser can discard them, and enforces the
+default incoming byte cap. The SDK smoke tests verify byte/dictionary output
+parity and refuse duplicate keys before constructing a client.
+See [the raw JSON guide](RAW_JSON.md).

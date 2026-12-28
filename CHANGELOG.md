@@ -2,6 +2,9 @@
 
 ## Unreleased (0.2.0.dev0)
 
+- Raw JSON payload API and shared CLI decoder reject nested duplicate keys,
+  invalid UTF-8 and oversized source text before projection.
+
 - Payload-only API and report-free CLI avoid full-source serialization and tokenization while retaining validation and exact output budgets.
 
 - Offline OpenAI Responses SDK example verifies the actual serialized function output and fail-closed request boundary.

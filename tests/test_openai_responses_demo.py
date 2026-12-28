@@ -73,3 +73,14 @@ class OpenAIResponsesDemoTests(unittest.TestCase):
                                         status="incomplete")
         with self.assertRaises(ContractError):
             function_output(call, raw, compile_policy(policy))
+
+    def test_raw_tool_result_same_sdk_body_and_duplicate_refuses(self):
+        from examples.openai_responses_demo import load_fixture, offline_request
+        raw, policy = load_fixture()
+        wire = json.dumps(raw, ensure_ascii=False).encode("utf-8")
+        self.assertEqual(offline_request(wire, policy), offline_request(raw, policy))
+        duplicate = wire[:-1] + b', "issues":[]}'
+        with patch("examples.openai_responses_demo.OpenAI") as client:
+            with self.assertRaisesRegex(ContractError, "duplicate JSON key"):
+                offline_request(duplicate, policy)
+            client.assert_not_called()

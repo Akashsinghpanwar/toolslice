@@ -4,26 +4,16 @@ import json
 from pathlib import Path
 import sys
 from .core import BudgetExceeded, ContractError, encode, project, project_payload
+from .raw import DEFAULT_MAX_INPUT_BYTES, _decode_json
 from .schema import output_schema
 from .compatibility import compare_policies
-
-
-def _unique(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ContractError("duplicate JSON key")
-        result[key] = value
-    return result
 
 
 def _load(path):
     # Explicit cap, no hidden reads or remote input.
     with (sys.stdin.buffer if path == "-" else Path(path).open("rb")) as stream:
-        raw = stream.read(10_000_001)
-    if len(raw) > 10_000_000:
-        raise ContractError("input exceeds 10 MB")
-    return json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
+        raw = stream.read(DEFAULT_MAX_INPUT_BYTES + 1)
+    return _decode_json(raw)
 
 
 def main(argv=None):

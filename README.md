@@ -163,6 +163,15 @@ The agent must be designed to consume the projected contract; keep source data
 in your existing system and do not silently replace an MCP result that must
 conform to an advertised output schema.
 
+### Contract a raw JSON response before parsing
+
+In the latest development checkout, use `project_json_payload(raw, policy)`
+when a tool or HTTP response arrives as UTF-8 bytes or JSON text. This
+rejects duplicate keys anywhere in the input, including omitted fields, and
+enforces an input byte cap before decoding. A normal `json.loads` can silently
+keep only the last duplicate key, which makes later projection too late to
+identify the ambiguity. [See the raw JSON example](examples/RAW_JSON.md).
+
 ### Reuse a validated contract in a long-running service
 
 ```python
