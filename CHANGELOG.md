@@ -2,6 +2,8 @@
 
 ## Unreleased (0.2.0.dev0)
 
+- Raw UTF-8 JSON support for both batch shapes, strict duplicate-key rejection, and aggregate incoming-byte cap across raw results.
+
 - Responses API multi-call input-array budgets with exact string serialization and an offline real-SDK continuation test.
 
 - All-or-nothing multi-tool JSON envelope projection with one aggregate byte/token budget.

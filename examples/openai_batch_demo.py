@@ -11,7 +11,7 @@ from .openai_responses_demo import offline_send
 
 
 def offline_batch_request(calls, policies, *, max_bytes=None, max_tokens=None,
-                          encoding="o200k_base"):
+                          encoding="o200k_base", max_input_bytes=10_000_000):
     """Calls must have already been authorized and linked to one response.
 
     The fixture contains two read-only results, not live model calls.
@@ -19,7 +19,8 @@ def offline_batch_request(calls, policies, *, max_bytes=None, max_tokens=None,
     result or the shared input-array budget fails.
     """
     payload = project_responses_payload(calls, policies, max_bytes=max_bytes,
-                                        encoding=encoding, max_tokens=max_tokens)
+                                        encoding=encoding, max_tokens=max_tokens,
+                                        max_input_bytes=max_input_bytes)
     return offline_send(json.loads(payload))
 
 

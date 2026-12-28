@@ -5,6 +5,7 @@ from typing import Any
 from .core import (BudgetExceeded, CompiledPolicy, ContractError, compile_policy,
                    encode, _enforce_tokens, _slice, _validate_budget_options,
                    _validate_json, _valid_text)
+from .raw import DEFAULT_MAX_INPUT_BYTES, _decode_json
 
 
 def _identifier(value):
@@ -19,10 +20,14 @@ def project_batch_payload(calls: list[dict[str, Any]],
                           *, max_bytes: int | None = None,
                           encoding: str | None = None,
                           max_tokens: int | None = None,
-                          max_calls: int = 100) -> bytes:
+                          max_calls: int = 100,
+                          max_input_bytes: int = DEFAULT_MAX_INPUT_BYTES) -> bytes:
     """Contract all fetched results, preserving call identity and order.
 
-    Calls have exactly call_id, tool and source. The application supplies
+    Calls have exactly call_id, tool and either source (parsed JSON) or
+    source_json (raw UTF-8 JSON). Aggregate raw input bytes are capped;
+    parsed sources are separately validated but do not count toward that cap.
+    The application supplies
     the trusted per-tool registry, and has already authorized each tool
     invocation and its result destination. This function never calls tools.
     The returned bytes encode [{call_id, tool, output}, ...] as one compact
@@ -30,7 +35,8 @@ def project_batch_payload(calls: list[dict[str, Any]],
     message framing or billing. On any failure, no partial payload is returned.
     """
     _validate_budget_options(max_bytes, encoding, max_tokens)
-    projected = _project_calls(calls, policies, max_calls=max_calls)
+    projected = _project_calls(calls, policies, max_calls=max_calls,
+                               max_input_bytes=max_input_bytes)
     return _bounded_payload(projected, max_bytes=max_bytes, encoding=encoding,
                             max_tokens=max_tokens)
 
@@ -40,7 +46,8 @@ def project_responses_payload(calls: list[dict[str, Any]],
                               *, max_bytes: int | None = None,
                               encoding: str | None = None,
                               max_tokens: int | None = None,
-                              max_calls: int = 100) -> bytes:
+                              max_calls: int = 100,
+                              max_input_bytes: int = DEFAULT_MAX_INPUT_BYTES) -> bytes:
     """Return a complete compact JSON array of Responses function outputs.
 
     Input calls use the same trusted, already-authorized contract as
@@ -51,14 +58,17 @@ def project_responses_payload(calls: list[dict[str, Any]],
     No network calls; no partial output or fallback on failure.
     """
     _validate_budget_options(max_bytes, encoding, max_tokens)
-    projected = _project_calls(calls, policies, max_calls=max_calls)
+    projected = _project_calls(calls, policies, max_calls=max_calls,
+                               max_input_bytes=max_input_bytes)
     items = [{"type": "function_call_output", "call_id": row["call_id"],
               "output": encode(row["output"]).decode("utf-8")} for row in projected]
     return _bounded_payload(items, max_bytes=max_bytes, encoding=encoding,
                             max_tokens=max_tokens)
 
 
-def _project_calls(calls, policies, *, max_calls):
+def _project_calls(calls, policies, *, max_calls, max_input_bytes):
+    if type(max_input_bytes) is not int or max_input_bytes < 1:
+        raise ContractError("max_input_bytes must be a positive integer")
     if type(max_calls) is not int or max_calls < 1:
         raise ContractError("max_calls must be a positive integer")
     if type(calls) is not list or not calls or len(calls) > max_calls:
@@ -70,8 +80,9 @@ def _project_calls(calls, policies, *, max_calls):
     registry = {_identifier(name): compile_policy(policy) for name, policy in policies.items()}
     seen = set()
     for call in calls:
-        if type(call) is not dict or set(call) != {"call_id", "tool", "source"}:
-            raise ContractError("call must contain exactly call_id, tool and source")
+        if (type(call) is not dict or set(call) not in
+                ({"call_id", "tool", "source"}, {"call_id", "tool", "source_json"})):
+            raise ContractError("call must contain exactly call_id, tool and one of source or source_json")
         call_id, tool = _identifier(call["call_id"]), _identifier(call["tool"])
         if call_id in seen:
             raise ContractError("duplicate tool call ID")
@@ -79,9 +90,31 @@ def _project_calls(calls, policies, *, max_calls):
         if tool not in registry:
             raise ContractError("tool has no trusted projection policy")
 
+    # Measure all wire inputs before decoding or projecting any one result.
+    # Raw strings and parsed JSON scalar strings have distinct fields.
+    remaining = max_input_bytes
+    wire_sources = {}
+    for call in calls:
+        if "source_json" not in call:
+            continue
+        raw = call["source_json"]
+        if type(raw) not in (str, bytes):
+            raise ContractError("source_json must be UTF-8 bytes or text")
+        if len(raw) > remaining:
+            raise ContractError("raw batch exceeds max_input_bytes")
+        try:
+            wire = raw.encode("utf-8") if type(raw) is str else raw
+        except UnicodeError:
+            raise ContractError("could not read valid UTF-8 JSON input") from None
+        if len(wire) > remaining:
+            raise ContractError("raw batch exceeds max_input_bytes")
+        remaining -= len(wire)
+        wire_sources[call["call_id"]] = wire
+
     projected = []
     for call in calls:
-        source = call["source"]
+        source = (call["source"] if "source" in call else
+                  _decode_json(wire_sources[call["call_id"]], max_input_bytes))
         _validate_json(source)
         value = _slice(source, registry[call["tool"]]._root)
         projected.append({"call_id": call["call_id"], "tool": call["tool"], "output": value})

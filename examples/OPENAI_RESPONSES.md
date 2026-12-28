@@ -102,7 +102,8 @@ items = json.loads(payload)
 # Only after this succeeds, pass items as input to the SDK continuation.
 ```
 
-This helper takes parsed JSON sources, not raw wire bytes. It validates every
+This helper takes parsed JSON in `source` or raw UTF-8 JSON text/bytes
+in `source_json` (latest development checkout). It validates every
 source and policy and refuses the whole batch on any missing field, duplicate
 call ID, unknown tool or budget violation. It cannot know which calls a model
 originally requested: your application must match every supplied result to
@@ -136,3 +137,12 @@ These are literal local tokenizer counts of the compact serialized input
 array. Provider-side token accounting, message framing, system prompts, the
 rest of the request, and model accuracy are not measured. No live provider
 acceptance or billing claim is made.
+
+For raw HTTP tool results, preserve the original bytes until this boundary
+rather than calling a permissive JSON parser. Use exactly one of
+`source` and `source_json` per call, in the same batch. The optional
+`max_input_bytes` caps the sum of raw UTF-8 JSON bytes (10,000,000 by
+default), not parsed Python values or the HTTP wire stream. A malformed
+second tool result, duplicate key inside even an omitted object, or
+aggregate incoming-byte excess refuses the entire continuation before
+SDK construction. See [the raw batch guide](BATCH.md#raw-json-across-a-batch).

@@ -66,3 +66,38 @@ a context-window, billing, or model-accuracy estimate. The size cap is
 checked after constructing the complete output, not a streaming memory
 limit. Authorization and sensitivity of the selected values remain the
 caller's responsibility.
+
+## Raw JSON across a batch
+
+In the latest development checkout, either batch function accepts raw
+JSON bytes or text in `source_json`, alongside already parsed JSON in
+`source`. Exactly one is required per call; a parsed JSON string remains
+a string, while raw JSON text is decoded as JSON. Use it when the HTTP
+client provides original response bytes, before parsing can hide duplicate
+keys.
+
+```python
+from toolslice import project_batch_payload, project_responses_payload
+
+# Example calls already fetched and authorized by the application.
+calls = [
+    {"call_id": "request-1", "tool": "list_issues", "source_json": issues_bytes},
+    {"call_id": "request-2", "tool": "list_events", "source_json": events_bytes},
+]
+payload = project_batch_payload(calls, trusted_policies, max_input_bytes=100_000)
+# Or project_responses_payload(...) for Responses function output items.
+```
+
+`max_input_bytes` is the aggregate incoming UTF-8 length of all raw sources
+(default 10,000,000). It is checked before decoding any wire input. It does
+not count parsed sources or protect a streaming network read; use separate
+HTTP/body constraints upstream. Bytes and text count by their actual UTF-8
+length, not character count. Parsing rejects duplicate keys at all levels
+(including omitted fields), nonfinite values and invalid UTF-8. All results
+must be valid and fit the output budget before anything is returned. Never
+substitute the original source on failure.
+
+Tests compare the two frozen fixtures' raw, parsed and mixed representations
+byte-for-byte, and the actual offline Responses SDK test verifies that a
+second malformed result or one-byte-too-small aggregate cap prevents the
+client from being constructed.

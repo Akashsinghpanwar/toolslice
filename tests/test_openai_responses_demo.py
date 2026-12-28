@@ -120,3 +120,20 @@ class OpenAIResponsesDemoTests(unittest.TestCase):
             with self.assertRaises(ContractError):
                 offline_batch_request(calls,policies)
             client.assert_not_called()
+
+    def test_multi_call_raw_parity_and_invalid_batch_before_sdk(self):
+        from examples.openai_batch_demo import offline_batch_request
+        from examples.batch_demo import fixture
+        calls,policies=fixture()
+        raw=[{"call_id":c["call_id"],"tool":c["tool"],
+              "source_json":json.dumps(c["source"],ensure_ascii=False).encode()} for c in calls]
+        cap=sum(len(c["source_json"]) for c in raw)
+        self.assertEqual(offline_batch_request(raw,policies,max_input_bytes=cap,max_tokens=2444),
+                         offline_batch_request(calls,policies,max_tokens=2444))
+        with patch("examples.openai_responses_demo.OpenAI") as client:
+            with self.assertRaisesRegex(ContractError,"raw batch exceeds"):
+                offline_batch_request(raw,policies,max_input_bytes=cap-1)
+            bad=[raw[0],dict(raw[1],source_json=b'{"a":1,"a":2}')]
+            with self.assertRaisesRegex(ContractError,"duplicate JSON key"):
+                offline_batch_request(bad,policies)
+            client.assert_not_called()
