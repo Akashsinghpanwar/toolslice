@@ -1,4 +1,4 @@
-include LICENSE README.md CHANGELOG.md CONTRIBUTING.md RELEASING.md
+include LICENSE README.md GUIDE.md CHANGELOG.md CONTRIBUTING.md RELEASING.md
 recursive-include examples *.json *.py *.md *.html
 recursive-include tests *.py
 include docs/index.html docs/projection-flow.png docs/developer-article.md tests/playground_ui.cjs
