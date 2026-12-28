@@ -146,3 +146,17 @@ jobs:
           toolslice --compare old-policy.json bad-policy.json || rc=$?
           test "$rc" -eq 1
           python verify_projection.py
+
+  pydantic-consumer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pydantic==2.13.4 .
+      - run: python -m unittest discover -s tests -p test_schema_import.py -v
+      - working-directory: ${{ runner.temp }}
+        run: |
+          cp "$GITHUB_WORKSPACE/examples/pydantic_consumer.py" .
+          python pydantic_consumer.py

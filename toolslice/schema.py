@@ -43,18 +43,46 @@ def policy_from_schema(schema: dict[str, Any]) -> dict[str, Any]:
     """
     from .core import ContractError, _TYPES, _path, _validate_json
     _validate_json(schema)
+    if type(schema) is not dict:
+        raise ContractError("expected root schema object")
+    definitions = schema.get("$defs", {})
+    if type(definitions) is not dict:
+        raise ContractError("$defs must be an object")
+    # Restrict to simple names and direct document-local references; no
+    # remote resolution, anchors, nested resources, or recursive schemas.
+    import re
+    if any(not re.fullmatch(r"[A-Za-z0-9_.-]+", name) for name in definitions):
+        raise ContractError("unsupported local definition name")
+    used = set()
+    visits = 0
 
-    def convert(node, path="", *, root=False):
+    def convert(node, path="", *, root=False, active=(), depth=0):
+        nonlocal visits
+        visits += 1
+        if visits > 4096 or depth > 40:
+            raise ContractError("schema expansion exceeds supported limits")
         if type(node) is not dict:
             raise ContractError(f"expected schema object at {path or '/'}")
         allowed = {"type", "title", "description"}
         if root:
-            allowed.add("$schema")
+            allowed.update({"$schema", "$defs"})
             if "$schema" in node and node["$schema"] != "https://json-schema.org/draft/2020-12/schema":
                 raise ContractError("only Draft 2020-12 output schemas are supported")
         for annotation in ("title", "description"):
             if annotation in node and type(node[annotation]) is not str:
                 raise ContractError(f"invalid schema annotation at {path or '/'}")
+        if "$ref" in node:
+            if set(node) - (allowed | {"$ref"}) or "type" in node:
+                raise ContractError(f"unsupported reference siblings at {path or '/'}")
+            ref = node["$ref"]
+            prefix = "#/$defs/"
+            if type(ref) is not str or not ref.startswith(prefix) or ref[len(prefix):] not in definitions:
+                raise ContractError(f"unsupported or unresolved local reference at {path or '/'}")
+            name = ref[len(prefix):]
+            if name in active:
+                raise ContractError(f"recursive schema reference at {path or '/'}")
+            used.add(name)
+            return convert(definitions[name], path, active=(*active, name), depth=depth + 1)
         kind = node.get("type")
         nullable = False
         if type(kind) is list:
@@ -77,7 +105,7 @@ def policy_from_schema(schema: dict[str, Any]) -> dict[str, Any]:
             if (type(required) is not list or any(type(k) is not str for k in required)
                     or len(set(required)) != len(required) or not set(required) <= properties.keys()):
                 raise ContractError(f"invalid required fields at {path or '/'}")
-            policy["fields"] = {name: convert(child, _path(path, name))
+            policy["fields"] = {name: convert(child, _path(path, name), active=active, depth=depth + 1)
                                 for name, child in properties.items()}
             required_names = set(required)
             optional = [name for name in properties if name not in required_names]
@@ -85,11 +113,13 @@ def policy_from_schema(schema: dict[str, Any]) -> dict[str, Any]:
                 policy["optional"] = optional
         elif kind == "array":
             allowed.add("items")
-            policy["items"] = convert(node.get("items"), _path(path, "*"))
+            policy["items"] = convert(node.get("items"), _path(path, "*"), active=active, depth=depth + 1)
         if set(node) - allowed:
             raise ContractError(f"unsupported schema keywords at {path or '/'}")
         return policy
 
     result = convert(schema, root=True)
+    if used != definitions.keys():
+        raise ContractError("unused local definitions are not supported")
     compile_policy(result)
     return result

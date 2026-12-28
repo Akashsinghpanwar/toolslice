@@ -1,5 +1,7 @@
 """Strict import of existing closed output schemas; no silent weakening."""
 import json
+import importlib.util
+from copy import deepcopy
 from pathlib import Path
 import subprocess
 import sys
@@ -60,7 +62,7 @@ class SchemaImportTests(unittest.TestCase):
             {**good,"additionalProperties":0}, {**good,"properties":{}},
             {**good,"required":["other"]}, {**good,"required":["x","x"]},
             {**good,"$schema":"http://json-schema.org/draft-07/schema#"},
-            {**good,"$defs":{}},{**good,"patternProperties":{}},{**good,"unevaluatedProperties":False},
+            {**good,"$defs":{"unused":{"type":"string"}}},{**good,"patternProperties":{}},{**good,"unevaluatedProperties":False},
             {"type":"string","enum":["x"]},{"type":"string","pattern":"^a"},
             {"type":"number","minimum":0},{"type":"array","items":{"type":"integer"},"minItems":1},
             {"type":"array","prefixItems":[{"type":"integer"}]},{"type":"array","items":True},
@@ -72,6 +74,55 @@ class SchemaImportTests(unittest.TestCase):
         for schema in invalid:
             with self.subTest(schema=schema),self.assertRaises(ContractError):
                 policy_from_schema(schema)
+
+    def test_local_defs_references_and_strict_expansion(self):
+        ref = {"$ref": "#/$defs/Field"}
+        schema = {"$defs": {"Field": {"type": "integer"}},
+                  "type": "object", "additionalProperties": False,
+                  "properties": {"a": ref, "b": ref}, "required": ["a", "b"]}
+        self.assertEqual(project({"a":1,"b":2,"extra":3}, policy_from_schema(schema)).value,
+                         {"a":1,"b":2})
+        for invalid in [
+            {"$defs":{"Field":{"$ref":"#/$defs/Field"}}, **ref},
+            {"$defs":{"Field":{"$ref":"#/$defs/Missing"}}, **ref},
+            {"$defs":{"Field":{"type":"integer","minimum":0}}, **ref},
+            {"$defs":{"Field":{"type":"integer"}}, "$ref":"https://example.com/schema"},
+            {"$defs":{"Field":{"type":"integer"}}, "$ref":"#/$defs/Field/x"},
+            {"$defs":{"Field":{"type":"integer"}}, "maximum":1, **ref},
+            {"$defs":{"Field":{"type":"integer"}}, "type":"integer", **ref},
+            {"$defs":{"Field":{"type":"integer"}, "unused":{"type":"string"}}, **ref},
+            {"$defs":{"Field":{"type":"object","$defs":{}}}, **ref},
+        ]:
+            with self.subTest(invalid=invalid), self.assertRaises(ContractError):
+                policy_from_schema(invalid)
+
+    def test_schema_expansion_is_bounded(self):
+        defs = {"Leaf":{"type":"integer"}}
+        previous = "Leaf"
+        for i in range(15):
+            name = f"Node{i}"
+            ref = {"$ref": f"#/$defs/{previous}"}
+            defs[name] = {"type":"object","additionalProperties":False,
+                          "properties":{"a":ref,"b":ref}}
+            previous = name
+        with self.assertRaisesRegex(ContractError, "expansion"):
+            policy_from_schema({"$defs":defs, "$ref":f"#/$defs/{previous}"})
+
+    @unittest.skipUnless(importlib.util.find_spec("pydantic"), "optional Pydantic consumer")
+    def test_real_pydantic_nested_consumer(self):
+        from examples.pydantic_consumer import IssuePage, project_page
+        raw, original = load_demo()
+        self.assertIn("$defs", IssuePage.model_json_schema())
+        visible, parsed = project_page(raw)
+        self.assertEqual(len(visible), 1091)
+        self.assertEqual(parsed.model_dump(), project(raw, original).value)
+        for key, value in [("id", True), ("state", 1)]:
+            broken = deepcopy(raw)
+            broken["issues"][0][key] = value
+            with self.assertRaises(ContractError):
+                project_page(broken)
+        with self.assertRaises(ContractError):
+            project_page(raw, max_bytes=1090)
 
     def test_cli_conversion_and_duplicate_key_failure(self):
         with tempfile.TemporaryDirectory() as tmp:

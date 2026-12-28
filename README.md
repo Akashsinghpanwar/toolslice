@@ -100,6 +100,8 @@ inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 | [LangChain MCP](examples/LANGCHAIN_MCP.md) | Separate model-visible text from the application artifact |
 | [OpenAI Responses](examples/OPENAI_RESPONSES.md) | Actual SDK serialization via mock transport, no paid calls |
 | [USGS tutorial](examples/usgs/tutorial.md) | Project a frozen real-world public dataset |
+| [Pydantic consumer (development)](examples/SCHEMA_IMPORT.md#real-nested-pydantic-consumer) | Import the actual nested consumer schema and validate emitted bytes |
+| [AsOf Guard + ToolSlice v0.2.0](https://github.com/Akashsinghpanwar/asof-guard/blob/c5b49938386147b385216e964b06f05c1f64de62/examples/cross_project/README.md) | 94.2% smaller illustrative JSON payloads, all 168 evidence checks pass |
 
 ## Learn more
 
