@@ -107,7 +107,7 @@ inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 
 - [Field projection walkthrough](docs/developer-article.md)
 - [Contract format](GUIDE.md#contract-format)
-- [Schema generation](GUIDE.md#generate-a-schema-for-your-tool-consumer)
+- [Schema generation](GUIDE.md#generate-a-schema-for-your-tool-consumer) and [strict output-schema import (development)](examples/SCHEMA_IMPORT.md)
 - [Compatibility gates in CI](GUIDE.md#detect-an-incompatible-output-contract-change-in-ci)
 - [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Release checklist](RELEASING.md)
 

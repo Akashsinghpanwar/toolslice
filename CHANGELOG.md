@@ -2,6 +2,8 @@
 
 ## Unreleased (0.3.0.dev0)
 
+- Import the supported closed JSON Schema output subset as a trusted projection policy; reject unsupported validation keywords.
+
 - Copyable v0.2.0 starter for closed-consumer compatibility and exact projection tests in CI.
 
 ## 0.2.0 (early alpha, 2026-12-28)
