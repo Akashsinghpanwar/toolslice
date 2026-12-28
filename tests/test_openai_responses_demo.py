@@ -84,3 +84,39 @@ class OpenAIResponsesDemoTests(unittest.TestCase):
             with self.assertRaisesRegex(ContractError, "duplicate JSON key"):
                 offline_request(duplicate, policy)
             client.assert_not_called()
+
+    def test_real_multi_call_sdk_body_and_exact_array_budget(self):
+        from examples.openai_batch_demo import offline_batch_request
+        from examples.batch_demo import fixture
+        from toolslice import project_responses_payload, encode
+        import tiktoken
+        calls, policies = fixture()
+        codec = tiktoken.get_encoding("o200k_base")
+        payload = project_responses_payload(calls, policies)
+        total = len(codec.encode_ordinary(payload.decode()))
+        self.assertEqual((len(payload),total),(8270,2444))
+        unprojected = encode([{"type":"function_call_output","call_id":c["call_id"],
+                              "output":encode(c["source"]).decode()} for c in calls])
+        self.assertEqual((len(unprojected),len(codec.encode_ordinary(unprojected.decode()))),
+                         (52964,11138))
+        body = offline_batch_request(calls, policies, max_tokens=total, max_bytes=len(payload))
+        self.assertEqual(encode(body["input"]), payload)
+        self.assertEqual(body["previous_response_id"], "resp_origin_fixture")
+        self.assertEqual([r["call_id"] for r in body["input"]], ["issues-1","events-1"])
+        self.assertEqual(len(json.loads(body["input"][0]["output"])["issues"]),20)
+        self.assertEqual(len(json.loads(body["input"][1]["output"])["features"]),23)
+        for budget in ({"max_tokens":total-1},{"max_bytes":len(payload)-1},{"max_tokens":2000}):
+            with patch("examples.openai_responses_demo.OpenAI") as client:
+                with self.assertRaises(BudgetExceeded):
+                    offline_batch_request(calls,policies,**budget)
+                client.assert_not_called()
+
+    def test_multi_call_invalid_second_result_no_sdk(self):
+        from examples.openai_batch_demo import offline_batch_request
+        from examples.batch_demo import fixture
+        calls,policies = fixture()
+        calls[1]["source"]={}
+        with patch("examples.openai_responses_demo.OpenAI") as client:
+            with self.assertRaises(ContractError):
+                offline_batch_request(calls,policies)
+            client.assert_not_called()

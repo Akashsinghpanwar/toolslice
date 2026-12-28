@@ -2,6 +2,8 @@
 
 ## Unreleased (0.2.0.dev0)
 
+- Responses API multi-call input-array budgets with exact string serialization and an offline real-SDK continuation test.
+
 - All-or-nothing multi-tool JSON envelope projection with one aggregate byte/token budget.
 
 - Raw JSON payload API and shared CLI decoder reject nested duplicate keys,

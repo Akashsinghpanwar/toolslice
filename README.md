@@ -69,12 +69,12 @@ run without installation.
 ```sh
 git clone https://github.com/Akashsinghpanwar/toolslice.git
 cd toolslice
-git checkout --detach 99c70de68817c386683dac4b9dbb3b5d1478e3eb
+git checkout --detach d88ecbb793a0e4d7b56dc513c5ddc55b94ff02e9
 # Optional: install this checkout's CLI and Python package
 python -m pip install -e .
 ```
 
-The [CI run for that revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52293687142)
+The [CI run for that revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52303512505)
 passed all nine jobs. Use separate virtual environments when switching
 between the alpha and development checkout.
 
@@ -134,6 +134,16 @@ time, magnitude/type and coordinates) while reducing compact JSON from
 5,940 to 1,989 (66.52%). These measurements are from the curated subset,
 not the entire original response nor a model benchmark. See the example
 for limitations and exact reproducible commands.
+
+### Budget a complete Responses API continuation
+
+In the latest development checkout, project multiple already-authorized
+function results into the exact compact JSON representation of the input
+array. The [offline SDK demo](examples/OPENAI_RESPONSES.md#budget-multiple-function-results-together)
+retains 43 rows across two calls, reduces the literal array from 11,138 to
+2,444 o200k_base tokens, and refuses a 2,443-token cap before sending anything.
+This measures the serialized input array (including escaped output strings),
+not model prompt usage or billing.
 
 ## Use it in your agent
 

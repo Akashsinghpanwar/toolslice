@@ -57,6 +57,11 @@ def offline_request(raw, policy, *, max_tokens=310):
     )
     contract = compile_policy(policy)
     item = function_output(call, raw, contract, max_tokens=max_tokens)
+    return offline_send([item])
+
+
+def offline_send(items):
+    """Capture already-validated continuation items using the actual SDK."""
     requests = []
 
     def capture(request: httpx2.Request) -> httpx2.Response:
@@ -75,7 +80,7 @@ def offline_request(raw, policy, *, max_tokens=310):
             # The previous response ID is the synthetic origin of the tool call.
             # In a live app, use the actual originating response state.
             client.responses.create(model="offline-fixture", previous_response_id="resp_origin_fixture",
-                                    input=[item], store=False)
+                                    input=items, store=False)
     if len(requests) != 1:
         raise AssertionError("expected exactly one outbound SDK request")
     return requests[0]

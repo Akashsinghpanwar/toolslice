@@ -30,6 +30,35 @@ def project_batch_payload(calls: list[dict[str, Any]],
     message framing or billing. On any failure, no partial payload is returned.
     """
     _validate_budget_options(max_bytes, encoding, max_tokens)
+    projected = _project_calls(calls, policies, max_calls=max_calls)
+    return _bounded_payload(projected, max_bytes=max_bytes, encoding=encoding,
+                            max_tokens=max_tokens)
+
+
+def project_responses_payload(calls: list[dict[str, Any]],
+                              policies: dict[str, dict[str, Any] | CompiledPolicy],
+                              *, max_bytes: int | None = None,
+                              encoding: str | None = None,
+                              max_tokens: int | None = None,
+                              max_calls: int = 100) -> bytes:
+    """Return a complete compact JSON array of Responses function outputs.
+
+    Input calls use the same trusted, already-authorized contract as
+    project_batch_payload. Each output is a JSON string linked by call_id;
+    the budget counts the entire serialized input array including quoting,
+    escaping, type and call_id fields. This is not a provider token or
+    billing estimate. Decode the array with json.loads before SDK use.
+    No network calls; no partial output or fallback on failure.
+    """
+    _validate_budget_options(max_bytes, encoding, max_tokens)
+    projected = _project_calls(calls, policies, max_calls=max_calls)
+    items = [{"type": "function_call_output", "call_id": row["call_id"],
+              "output": encode(row["output"]).decode("utf-8")} for row in projected]
+    return _bounded_payload(items, max_bytes=max_bytes, encoding=encoding,
+                            max_tokens=max_tokens)
+
+
+def _project_calls(calls, policies, *, max_calls):
     if type(max_calls) is not int or max_calls < 1:
         raise ContractError("max_calls must be a positive integer")
     if type(calls) is not list or not calls or len(calls) > max_calls:
@@ -56,6 +85,10 @@ def project_batch_payload(calls: list[dict[str, Any]],
         _validate_json(source)
         value = _slice(source, registry[call["tool"]]._root)
         projected.append({"call_id": call["call_id"], "tool": call["tool"], "output": value})
+    return projected
+
+
+def _bounded_payload(projected, *, max_bytes, encoding, max_tokens):
     try:
         payload = encode(projected)
     except (ValueError, UnicodeError) as exc:

@@ -76,3 +76,63 @@ keys before a permissive JSON parser can discard them, and enforces the
 default incoming byte cap. The SDK smoke tests verify byte/dictionary output
 parity and refuse duplicate keys before constructing a client.
 See [the raw JSON guide](RAW_JSON.md).
+
+## Budget multiple function results together
+
+Use the latest development checkout (the initial alpha does not include this).
+Each result can fit by itself while their combined continuation exceeds your
+application's budget. `project_responses_payload` creates just the complete
+compact JSON input array of `function_call_output` items and measures that
+array, including call IDs and escaped output strings.
+
+```python
+import json
+from toolslice import project_responses_payload
+
+# Construct both from already-fetched, authorized tool results and the
+# originating response's actual call IDs. No dispatch occurs here.
+calls = [
+    {"call_id": "call_a", "tool": "list_issues", "source": issues},
+    {"call_id": "call_b", "tool": "list_events", "source": events},
+]
+payload = project_responses_payload(
+    calls, trusted_policies, encoding="o200k_base", max_tokens=2444
+)
+items = json.loads(payload)
+# Only after this succeeds, pass items as input to the SDK continuation.
+```
+
+This helper takes parsed JSON sources, not raw wire bytes. It validates every
+source and policy and refuses the whole batch on any missing field, duplicate
+call ID, unknown tool or budget violation. It cannot know which calls a model
+originally requested: your application must match every supplied result to
+the originating response, validate arguments and enforce authorization and
+completeness before projection.
+
+Reproduce the measured example with the pinned dependencies from the first
+section. The real SDK uses an offline HTTP mock transport:
+
+```sh
+python -m examples.openai_batch_demo --max-tokens 2444 > request.json
+python -m examples.openai_batch_demo --max-tokens 2443 > refused.json
+# exit 1, no output or SDK request
+```
+
+| Literal compact input array | Bytes | o200k_base tokens |
+| --- | ---: | ---: |
+| Full tool JSON strings | 52,964 | 11,138 |
+| Contracted tool JSON strings | 8,270 | 2,444 |
+
+The comparison uses the same two synthetic and public USGS fixture calls
+as [the provider-neutral batch demo](BATCH.md). All 20 issues and 23 events
+remain, with their original call IDs. The SDK test captures the outbound
+request, reserializes its `input` array using ToolSlice's compact encoding,
+and checks byte-for-byte equality to the budgeted payload. The projected array
+passes at exactly 2,444 tokens or 8,270 bytes; one less refuses before the SDK
+client is constructed. Each individual output string fits 2,000 tokens, but
+the combined array does not.
+
+These are literal local tokenizer counts of the compact serialized input
+array. Provider-side token accounting, message framing, system prompts, the
+rest of the request, and model accuracy are not measured. No live provider
+acceptance or billing claim is made.

@@ -87,3 +87,9 @@ jobs:
           python -m examples.openai_responses_demo --max-tokens 309 > refused.json || rc=$?
           test "$rc" -eq 1
           test ! -s refused.json
+      - run: |
+          python -m examples.openai_batch_demo --max-tokens 2444 > batch-request.json
+          rc=0
+          python -m examples.openai_batch_demo --max-tokens 2443 > batch-refused.json || rc=$?
+          test "$rc" -eq 1
+          test ! -s batch-refused.json
