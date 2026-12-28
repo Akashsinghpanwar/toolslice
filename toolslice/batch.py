@@ -1,0 +1,68 @@
+"""Contract a complete set of already-fetched tool results as one payload."""
+from __future__ import annotations
+
+from typing import Any
+from .core import (BudgetExceeded, CompiledPolicy, ContractError, compile_policy,
+                   encode, _enforce_tokens, _slice, _validate_budget_options,
+                   _validate_json, _valid_text)
+
+
+def _identifier(value):
+    if type(value) is not str or not value.strip() or value.strip() != value:
+        raise ContractError("tool and call identifiers must be nonempty trimmed strings")
+    _valid_text(value)
+    return value
+
+
+def project_batch_payload(calls: list[dict[str, Any]],
+                          policies: dict[str, dict[str, Any] | CompiledPolicy],
+                          *, max_bytes: int | None = None,
+                          encoding: str | None = None,
+                          max_tokens: int | None = None,
+                          max_calls: int = 100) -> bytes:
+    """Contract all fetched results, preserving call identity and order.
+
+    Calls have exactly call_id, tool and source. The application supplies
+    the trusted per-tool registry, and has already authorized each tool
+    invocation and its result destination. This function never calls tools.
+    The returned bytes encode [{call_id, tool, output}, ...] as one compact
+    JSON document. Budgets apply to that literal document, not the provider's
+    message framing or billing. On any failure, no partial payload is returned.
+    """
+    _validate_budget_options(max_bytes, encoding, max_tokens)
+    if type(max_calls) is not int or max_calls < 1:
+        raise ContractError("max_calls must be a positive integer")
+    if type(calls) is not list or not calls or len(calls) > max_calls:
+        raise ContractError("calls must be a nonempty list within max_calls")
+    if type(policies) is not dict or not policies:
+        raise ContractError("policies must be a nonempty trusted tool registry")
+
+    # Preflight entire registry and envelope metadata before inspecting results.
+    registry = {_identifier(name): compile_policy(policy) for name, policy in policies.items()}
+    seen = set()
+    for call in calls:
+        if type(call) is not dict or set(call) != {"call_id", "tool", "source"}:
+            raise ContractError("call must contain exactly call_id, tool and source")
+        call_id, tool = _identifier(call["call_id"]), _identifier(call["tool"])
+        if call_id in seen:
+            raise ContractError("duplicate tool call ID")
+        seen.add(call_id)
+        if tool not in registry:
+            raise ContractError("tool has no trusted projection policy")
+
+    projected = []
+    for call in calls:
+        source = call["source"]
+        _validate_json(source)
+        value = _slice(source, registry[call["tool"]]._root)
+        projected.append({"call_id": call["call_id"], "tool": call["tool"], "output": value})
+    try:
+        payload = encode(projected)
+    except (ValueError, UnicodeError) as exc:
+        raise ContractError("invalid projected JSON") from exc
+    if max_bytes is not None and len(payload) > max_bytes:
+        raise BudgetExceeded(f"selected batch requires {len(payload)} bytes; budget is {max_bytes}")
+    if encoding is not None:
+        from .tokenizer import count_output_tokens
+        _enforce_tokens(count_output_tokens(payload, encoding), max_tokens)
+    return payload

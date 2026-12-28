@@ -63,18 +63,18 @@ See [the release checklist](RELEASING.md) for package verification.
 
 **Current examples and integrations:** clone a specific CI-green,
 development revision containing the playground, USGS fixture, compatibility
-checker, and LangChain MCP and OpenAI Responses examples. The core can be
+checker, raw JSON handling, and LangChain MCP and OpenAI Responses examples. The core can be
 run without installation.
 
 ```sh
 git clone https://github.com/Akashsinghpanwar/toolslice.git
 cd toolslice
-git checkout --detach 967de01a0559c12262d4e287aa5b6eb2a8ee2ca7
+git checkout --detach 99c70de68817c386683dac4b9dbb3b5d1478e3eb
 # Optional: install this checkout's CLI and Python package
 python -m pip install -e .
 ```
 
-The [CI run for that revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52114879236)
+The [CI run for that revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52293687142)
 passed all nine jobs. Use separate virtual environments when switching
 between the alpha and development checkout.
 
@@ -171,6 +171,15 @@ rejects duplicate keys anywhere in the input, including omitted fields, and
 enforces an input byte cap before decoding. A normal `json.loads` can silently
 keep only the last duplicate key, which makes later projection too late to
 identify the ambiguity. [See the raw JSON example](examples/RAW_JSON.md).
+
+### Budget multiple tool results together
+
+For a batch of tool responses, the latest development checkout provides
+`project_batch_payload(calls, policies, max_bytes=..., encoding=..., max_tokens=...)`.
+It preserves every call ID and result order, projects through a trusted
+per-tool registry, and checks the **complete serialized envelope** against a
+single budget. A malformed or oversized result refuses the entire batch.
+[Try the measured two-tool fixture](examples/BATCH.md).
 
 ### Reuse a validated contract in a long-running service
 

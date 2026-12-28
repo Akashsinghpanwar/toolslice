@@ -190,9 +190,8 @@ class SliceResult:
         return report
 
 
-def _prepare_projection(source: Any, policy: dict[str, Any] | CompiledPolicy,
-                        max_bytes: int | None, encoding: str | None,
-                        max_tokens: int | None) -> tuple[Any, bytes]:
+def _validate_budget_options(max_bytes: int | None, encoding: str | None,
+                             max_tokens: int | None) -> None:
     if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 1):
         raise ContractError("max_bytes must be a positive integer")
     if encoding is not None and (type(encoding) is not str or not encoding.strip()):
@@ -201,6 +200,12 @@ def _prepare_projection(source: Any, policy: dict[str, Any] | CompiledPolicy,
         raise ContractError("max_tokens must be a positive integer")
     if max_tokens is not None and encoding is None:
         raise ContractError("max_tokens requires an explicit encoding")
+
+
+def _prepare_projection(source: Any, policy: dict[str, Any] | CompiledPolicy,
+                        max_bytes: int | None, encoding: str | None,
+                        max_tokens: int | None) -> tuple[Any, bytes]:
+    _validate_budget_options(max_bytes, encoding, max_tokens)
     _validate_json(source)
     compiled = compile_policy(policy)
     output = _slice(source, compiled._root)

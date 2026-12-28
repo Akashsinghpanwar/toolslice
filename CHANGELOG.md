@@ -2,6 +2,8 @@
 
 ## Unreleased (0.2.0.dev0)
 
+- All-or-nothing multi-tool JSON envelope projection with one aggregate byte/token budget.
+
 - Raw JSON payload API and shared CLI decoder reject nested duplicate keys,
   invalid UTF-8 and oversized source text before projection.
 
