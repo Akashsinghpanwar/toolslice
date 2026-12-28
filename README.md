@@ -7,6 +7,7 @@ into a developer-defined, typed contract. Keep every array row, enforce hard
 output limits, and fail closed instead of truncating or returning raw data.
 No model, API key, telemetry or mandatory runtime dependencies.
 
+[Open in Colab](https://colab.research.google.com/github/Akashsinghpanwar/toolslice/blob/main/examples/quickstart.ipynb) · [Notebook source](examples/quickstart.ipynb) ·
 [Quickstart](#try-it-in-30-seconds) · [Reference guide](GUIDE.md) ·
 [Interactive playground](#interactive-playground) · [Examples](#integrations) ·
 [Report a use case](https://github.com/Akashsinghpanwar/toolslice/issues/new/choose)

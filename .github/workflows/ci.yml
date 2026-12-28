@@ -98,3 +98,24 @@ jobs:
           python -m examples.openai_batch_demo --max-tokens 2443 > batch-refused.json || rc=$?
           test "$rc" -eq 1
           test ! -s batch-refused.json
+  notebook-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install nbformat==5.11.1 nbclient==0.11.0 ipykernel==7.4.0
+      - run: python -m ipykernel install --user --name toolslice-quickstart
+      - working-directory: ${{ runner.temp }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import nbformat
+          from nbclient import NotebookClient
+          nb = nbformat.read(Path(os.environ["GITHUB_WORKSPACE"]) / "examples/quickstart.ipynb", as_version=4)
+          nbformat.validate(nb)
+          executed = NotebookClient(nb, kernel_name="toolslice-quickstart", timeout=180).execute()
+          assert all(c.execution_count is not None for c in executed.cells if c.cell_type == "code")
+          PY
