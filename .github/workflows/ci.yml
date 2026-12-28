@@ -128,3 +128,21 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install mcp-compressor==0.40.5 mcp==1.29.0 tiktoken==0.14.0 .
       - run: python -m unittest discover -s tests -p test_shrinkfit_comparison.py -v
+  released-starter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git@v0.2.0'
+      - working-directory: ${{ runner.temp }}
+        run: |
+          cp -r "$GITHUB_WORKSPACE/examples/ci_starter" tool-contract
+          cd tool-contract
+          python -c 'from importlib.metadata import version; import toolslice; assert version("toolslice")==toolslice.__version__=="0.2.0"'
+          toolslice --compare old-policy.json candidate-policy.json
+          rc=0
+          toolslice --compare old-policy.json bad-policy.json || rc=$?
+          test "$rc" -eq 1
+          python verify_projection.py

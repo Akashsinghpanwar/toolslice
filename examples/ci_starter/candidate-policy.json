@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "fields": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "fields": {
+          "id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "has_more": {
+      "type": "boolean"
+    }
+  }
+}

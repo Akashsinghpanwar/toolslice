@@ -35,7 +35,8 @@ result. No checkout or fixture file needed after installation.
 
 This uses the exact [v0.2.0 GitHub pre-release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.2.0).
 The [initial v0.1.0 alpha](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.1.0)
-predates this demo and newer integrations. No PyPI release.
+predates this demo and newer integrations. Main now identifies itself as
+`0.3.0.dev0` (unreleased); the v0.2.0 tag remains unchanged. No PyPI release.
 [Installation and release details](GUIDE.md#install).
 
 ## Use it in your agent
@@ -92,6 +93,7 @@ inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 
 | Example | What it demonstrates |
 | --- | --- |
+| [Copyable CI contract starter](examples/ci_starter/README.md) | Gate policy changes and exact output fidelity |
 | [Raw JSON boundary](examples/RAW_JSON.md) | Reject ambiguous duplicate keys before parsing |
 | [Batch projection](examples/BATCH.md) | One aggregate byte/token budget across tools |
 | [MCP stdio](GUIDE.md#try-a-real-local-mcp-tool) | Real SDK, derived output schema, explicit failures |

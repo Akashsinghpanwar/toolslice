@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (0.3.0.dev0)
+
+- Copyable v0.2.0 starter for closed-consumer compatibility and exact projection tests in CI.
+
 ## 0.2.0 (early alpha, 2026-12-28)
 
 - Reproducible comparison against actual mcp-compressor Shrinkfit previews, including field fidelity and full recovery.

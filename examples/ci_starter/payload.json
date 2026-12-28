@@ -1,0 +1,23 @@
+{
+  "items": [
+    {
+      "id": 1,
+      "status": "ready",
+      "note": "old optional field",
+      "trace": {
+        "debug": "not consumed"
+      }
+    },
+    {
+      "id": 2,
+      "status": "pending",
+      "diagnostic": "ignored by candidate"
+    },
+    {
+      "id": 3,
+      "status": "révisé",
+      "note": "unused"
+    }
+  ],
+  "has_more": false
+}

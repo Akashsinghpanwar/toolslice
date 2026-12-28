@@ -1,8 +1,9 @@
 # Release checklist
 
-Release tags are immutable. This v0.2.0 snapshot is based on the reviewed
-28 December 2026 candidate; it does not imply a PyPI release. Never move
-an existing release tag to a different commit.
+Release tags are immutable. GitHub v0.2.0 is published at reviewed commit
+`7896c4eb95db864f6f0c49864d908351c966d1c9` with verified wheel, source
+and hashes. Main uses `0.3.0.dev0` for post-release development, not a
+promised release. No PyPI upload. Never move an existing release tag.
 
 ## Local preflight (no upload)
 
