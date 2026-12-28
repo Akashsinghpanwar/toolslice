@@ -1,8 +1,8 @@
 # Release checklist
 
-The public initial alpha is `v0.1.0`. The main branch currently identifies
-itself as `0.2.0.dev0`. Installing main is a development installation, not
-the released alpha. Never move an existing release tag to a different commit.
+Release tags are immutable. This v0.2.0 snapshot is based on the reviewed
+28 December 2026 candidate; it does not imply a PyPI release. Never move
+an existing release tag to a different commit.
 
 ## Local preflight (no upload)
 
@@ -25,7 +25,7 @@ Install the wheel in a **different** clean environment and run from outside
 the checkout (replace the absolute paths with those of your build):
 
 ```sh
-python -m pip install --no-deps /absolute/path/to/dist/toolslice-0.2.0.dev0-py3-none-any.whl
+python -m pip install --no-deps /absolute/path/to/dist/toolslice-0.2.0-py3-none-any.whl
 toolslice --help
 python -c 'import toolslice; from importlib.metadata import version; assert toolslice.__version__ == version("toolslice")'
 toolslice /absolute/path/to/examples/issues.json /absolute/path/to/examples/policy.json --report

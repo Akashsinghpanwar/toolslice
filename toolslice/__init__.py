@@ -7,4 +7,4 @@ from .schema import output_schema
 from .compatibility import compare_policies
 
 __all__ = ["BudgetExceeded", "CompiledPolicy", "compile_policy", "ContractError", "SliceResult", "encode", "project", "project_payload", "project_json_payload", "project_batch_payload", "project_responses_payload", "output_schema", "compare_policies"]
-__version__ = "0.2.0.dev0"
+__version__ = "0.2.0"

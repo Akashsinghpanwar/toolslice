@@ -26,7 +26,7 @@ cost or model accuracy.
 [Try the offline playground](#interactive-playground) ·
 [Read the field-projection walkthrough](docs/developer-article.md) ·
 [Read the practical USGS tutorial](examples/usgs/tutorial.md) ·
-[Initial alpha release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.1.0) ·
+[v0.2.0 GitHub pre-release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.2.0) ·
 [Report a use case or regression](https://github.com/Akashsinghpanwar/toolslice/issues/new/choose)
 
 ![Measured synthetic issue-list projection: 4,949 to 310 literal JSON tokens, all 20 rows preserved, refuse incomplete or oversize output.](docs/projection-flow.png)
@@ -51,34 +51,28 @@ and `python -m examples.build_playground`.
 
 ## Install
 
-**Initial alpha (v0.1.0):** Python 3.10+. Install the exact published tag:
+**Early alpha (v0.2.0):** Python 3.10+. Install the exact GitHub tag:
 
 ```sh
-python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git@v0.1.0'
+python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git@v0.2.0'
 toolslice --help
 ```
 
-This installs the initial core, schema generation and optional tokenizer
-support. No PyPI distribution is claimed yet. New development builds
-identify themselves as `0.2.0.dev0`; this is not a published release.
-See [the release checklist](RELEASING.md) for package verification.
+The [release page](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.2.0)
+contains the distribution artifacts. No PyPI distribution is claimed.
 
-**Current examples and integrations:** clone a specific CI-green,
-development revision containing the playground, USGS fixture, compatibility
-checker, raw JSON handling, and LangChain MCP and OpenAI Responses examples. The core can be
-run without installation.
+**Examples and integrations:** clone the tagged snapshot to reproduce all
+examples, including the raw JSON and multi-call APIs, notebook and measured
+comparison against the actual Shrinkfit SDK:
 
 ```sh
-git clone https://github.com/Akashsinghpanwar/toolslice.git
+git clone --branch v0.2.0 https://github.com/Akashsinghpanwar/toolslice.git
 cd toolslice
-git checkout --detach bbfc3ae357334853b4572868a9ae0a39cb1aff24
-# Optional: install this checkout's CLI and Python package
 python -m pip install -e .
 ```
 
-The [CI run for that revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52335901216)
-passed all nine jobs. Use separate virtual environments when switching
-between the alpha and development checkout.
+The original v0.1.0 alpha predates these later examples. Use separate virtual
+environments for different versions.
 
 ## Try it in 30 seconds
 
@@ -86,7 +80,7 @@ The latest development package includes a bundled offline demo. With Python
 and Git installed, use a fresh virtual environment:
 
 ```sh
-python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git@bbfc3ae357334853b4572868a9ae0a39cb1aff24'
+python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git@v0.2.0'
 toolslice --demo
 toolslice --demo --max-bytes 1090
 # second command exits 1, no partial demo output
@@ -94,7 +88,7 @@ toolslice --demo --max-bytes 1090
 
 No clone, fixture file, model or API key is needed to run the demo. It
 measures the synthetic source and projection, preserving all 20 issue rows.
-This pins a CI-green development revision, not the initial alpha release.
+This pins the v0.2.0 early-alpha release, not the initial v0.1.0 release.
 
 From the demo-capable checkout above, run:
 

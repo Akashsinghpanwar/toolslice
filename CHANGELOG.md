@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.2.0.dev0)
+## 0.2.0 (early alpha, 2026-12-28)
 
 - Reproducible comparison against actual mcp-compressor Shrinkfit previews, including field fidelity and full recovery.
 

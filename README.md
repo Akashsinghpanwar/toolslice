@@ -7,7 +7,7 @@ into a developer-defined, typed contract. Keep every array row, enforce hard
 output limits, and fail closed instead of truncating or returning raw data.
 No model, API key, telemetry or mandatory runtime dependencies.
 
-[Open in Colab](https://colab.research.google.com/github/Akashsinghpanwar/toolslice/blob/main/examples/quickstart.ipynb) · [Notebook source](examples/quickstart.ipynb) ·
+[Download v0.2.0](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.2.0) · [Open in Colab](https://colab.research.google.com/github/Akashsinghpanwar/toolslice/blob/main/examples/quickstart.ipynb) · [Notebook source](examples/quickstart.ipynb) ·
 [Quickstart](#try-it-in-30-seconds) · [Reference guide](GUIDE.md) ·
 [Interactive playground](#interactive-playground) · [Examples](#integrations) ·
 [Report a use case](https://github.com/Akashsinghpanwar/toolslice/issues/new/choose)
@@ -19,7 +19,7 @@ No model, API key, telemetry or mandatory runtime dependencies.
 Python 3.10+ and Git, in a fresh virtual environment:
 
 ```sh
-python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git@bbfc3ae357334853b4572868a9ae0a39cb1aff24'
+python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git@v0.2.0'
 toolslice --demo
 ```
 
@@ -33,9 +33,10 @@ Issue rows retained:      20/20
 Try `toolslice --demo --max-bytes 1090`: exits 1 without emitting a partial
 result. No checkout or fixture file needed after installation.
 
-This is a pinned [CI-green development revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52335901216)
-(version `0.2.0.dev0`), not a new release. The [initial v0.1.0 alpha](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.1.0)
-predates this demo and newer integrations. [Installation and release details](GUIDE.md#install).
+This uses the exact [v0.2.0 GitHub pre-release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.2.0).
+The [initial v0.1.0 alpha](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.1.0)
+predates this demo and newer integrations. No PyPI release.
+[Installation and release details](GUIDE.md#install).
 
 ## Use it in your agent
 
