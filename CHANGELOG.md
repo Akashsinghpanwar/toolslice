@@ -2,6 +2,8 @@
 
 ## Unreleased (0.2.0.dev0)
 
+- Reproducible comparison against actual mcp-compressor Shrinkfit previews, including field fidelity and full recovery.
+
 - Installed CLI `--demo` runs a bundled offline synthetic projection with real byte and optional token budgets.
 
 - Raw UTF-8 JSON support for both batch shapes, strict duplicate-key rejection, and aggregate incoming-byte cap across raw results.

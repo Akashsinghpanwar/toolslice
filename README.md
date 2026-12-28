@@ -100,6 +100,8 @@ inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 
 ## Learn more
 
+- [Measured comparison with recoverable MCP previews](examples/SHRINKFIT_COMPARISON.md)
+
 - [Field projection walkthrough](docs/developer-article.md)
 - [Contract format](GUIDE.md#contract-format)
 - [Schema generation](GUIDE.md#generate-a-schema-for-your-tool-consumer)

@@ -119,3 +119,12 @@ jobs:
           executed = NotebookClient(nb, kernel_name="toolslice-quickstart", timeout=180).execute()
           assert all(c.execution_count is not None for c in executed.cells if c.cell_type == "code")
           PY
+  shrinkfit-comparison:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install mcp-compressor==0.40.5 mcp==1.29.0 tiktoken==0.14.0 .
+      - run: python -m unittest discover -s tests -p test_shrinkfit_comparison.py -v
