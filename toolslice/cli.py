@@ -7,6 +7,7 @@ from .core import BudgetExceeded, ContractError, encode, project, project_payloa
 from .raw import DEFAULT_MAX_INPUT_BYTES, _decode_json
 from .schema import output_schema
 from .compatibility import compare_policies
+from .demo import demo
 
 
 def _load(path):
@@ -18,9 +19,10 @@ def _load(path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="toolslice")
-    parser.add_argument("source", help="JSON source (or -); policy file in --schema mode; old policy in --compare mode")
+    parser.add_argument("source", nargs="?", help="JSON source (or -); policy file in --schema mode; old policy in --compare mode")
     parser.add_argument("policy", nargs="?", help="JSON field contract; new policy in --compare mode")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--demo", action="store_true", help="run the bundled offline synthetic walkthrough")
     mode.add_argument("--schema", action="store_true", help="emit the policy's derived output JSON Schema")
     mode.add_argument("--compare", action="store_true", help="compare old/new projected-output contracts")
     parser.add_argument("--max-bytes", type=int)
@@ -28,15 +30,23 @@ def main(argv=None):
     parser.add_argument("--max-tokens", type=int, help="hard literal JSON token budget; requires --encoding")
     parser.add_argument("--report", action="store_true", help="write size report to stderr")
     args = parser.parse_args(argv)
+    if args.demo:
+        if args.source is not None or args.policy is not None or args.report:
+            parser.error("--demo takes no source or policy files or --report")
+    elif args.source is None:
+        parser.error("a source or policy file is required")
     if args.schema and (args.policy is not None or args.max_bytes is not None or args.report or args.encoding is not None or args.max_tokens is not None):
         parser.error("--schema takes one policy file and no projection options")
     if args.compare and (args.max_bytes is not None or args.report or args.encoding is not None or args.max_tokens is not None):
         parser.error("--compare takes two policies and no projection options")
-    if not args.schema and args.policy is None:
+    if not args.schema and not args.demo and args.policy is None:
         parser.error("a policy file is required")
     if args.source == args.policy == "-":
         parser.error("source and policy cannot both use stdin")
     try:
+        if args.demo:
+            print(demo(max_bytes=args.max_bytes, encoding=args.encoding, max_tokens=args.max_tokens))
+            return 0
         if args.schema:
             sys.stdout.buffer.write(encode(output_schema(_load(args.source))) + b"\n")
             return 0

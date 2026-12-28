@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "fields": {
+    "issues": {"type":"array","items": {"type":"object","fields":{
+      "id":{"type":"integer"},
+      "title":{"type":"string"},
+      "state":{"type":"string"}
+    }}},
+    "has_more":{"type":"boolean"}
+  }
+}

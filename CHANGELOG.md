@@ -2,6 +2,8 @@
 
 ## Unreleased (0.2.0.dev0)
 
+- Installed CLI `--demo` runs a bundled offline synthetic projection with real byte and optional token budgets.
+
 - Raw UTF-8 JSON support for both batch shapes, strict duplicate-key rejection, and aggregate incoming-byte cap across raw results.
 
 - Responses API multi-call input-array budgets with exact string serialization and an offline real-SDK continuation test.

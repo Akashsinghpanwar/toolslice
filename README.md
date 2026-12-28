@@ -69,16 +69,31 @@ run without installation.
 ```sh
 git clone https://github.com/Akashsinghpanwar/toolslice.git
 cd toolslice
-git checkout --detach 6bc4ea40246c0b2116ee4c1dd070e2d5a1f2e276
+git checkout --detach d1e491696831cefab831bcbc712d92c463631245
 # Optional: install this checkout's CLI and Python package
 python -m pip install -e .
 ```
 
-The [CI run for that revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52313721475)
+The [CI run for that revision](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52325102151)
 passed all nine jobs. Use separate virtual environments when switching
 between the alpha and development checkout.
 
 ## Try it in 30 seconds
+
+The latest development package includes a bundled offline demo. With Python
+and Git installed, use a fresh virtual environment:
+
+```sh
+python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git@main'
+toolslice --demo
+toolslice --demo --max-bytes 1090
+# second command exits 1, no partial demo output
+```
+
+No clone, fixture file, model or API key is needed to run the demo. It
+measures the synthetic source and projection, preserving all 20 issue rows.
+`@main` is a moving development revision, not the initial release; use the
+CI-pinned checkout for reproducibility.
 
 From the demo-capable checkout above, run:
 

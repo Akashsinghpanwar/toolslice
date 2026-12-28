@@ -38,3 +38,6 @@ toolslice = "toolslice.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["toolslice*"]
+
+[tool.setuptools.package-data]
+toolslice = ["demo_issues.json", "demo_policy.json"]
