@@ -2,6 +2,8 @@
 
 ## 0.4.0.dev0 (unreleased)
 
+- Copyable CI starter verifies complete originating calls and exact independent wire bytes for generic JSON, Responses, Bedrock and Anthropic adapters using the released v0.3.0 wheel.
+
 - Published v0.3.0 checksum-pinned no-Git quickstart, CI starter and independently verified origin-call scope example.
 
 ## 0.3.0 (early alpha, 2026-12-29)

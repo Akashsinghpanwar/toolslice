@@ -30,8 +30,31 @@ class CIStarterTests(unittest.TestCase):
             self.assertIn(b"refused missing required field", proc.stdout)
             self.assertIn(b"refused duplicate omitted key", proc.stdout)
 
+    def test_parallel_tool_starter(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tool-contract"
+            shutil.copytree(START, path)
+            env = {**os.environ, "PYTHONPATH": str(ROOT)}
+            proc = subprocess.run([sys.executable, "verify_batch.py"], cwd=path,
+                                  env=env, capture_output=True, check=True)
+            for label, size in [("generic", 237), ("responses", 280),
+                                ("bedrock", 276), ("anthropic", 298)]:
+                self.assertIn(f"PASS {label}: 2 call IDs, 3 issue rows, {size} compact bytes".encode(), proc.stdout)
+                for reason in ("missing result", "extra result", "duplicate result",
+                               "wrong tool", "duplicate omitted key", "aggregate cap"):
+                    self.assertIn(f"PASS {label}: refused {reason}".encode(), proc.stdout)
+            # A value can remain type-correct yet violate the independent fixture.
+            payload = json.loads((path / "payload.json").read_text())
+            payload["items"][-1]["status"] = "changed"
+            (path / "payload.json").write_text(json.dumps(payload))
+            proc = subprocess.run([sys.executable, "verify_batch.py"], cwd=path,
+                                  env=env, capture_output=True)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn(b"wire contents changed", proc.stderr)
+
     def test_workflow_pins_release(self):
         workflow = (START / "workflow.yml").read_text()
         self.assertIn("toolslice-0.3.0-py3-none-any.whl#sha256=870f465f47e907097a715fd54aae01c19b27c6e8f98d7b42f6735eda48821339", workflow)
         self.assertIn("toolslice --compare tool-contract/old-policy.json tool-contract/candidate-policy.json",workflow)
         self.assertIn("python tool-contract/verify_projection.py",workflow)
+        self.assertIn("python tool-contract/verify_batch.py",workflow)

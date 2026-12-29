@@ -168,6 +168,7 @@ jobs:
           toolslice --compare old-policy.json bad-policy.json || rc=$?
           test "$rc" -eq 1
           python verify_projection.py
+          python verify_batch.py
 
   pydantic-consumer:
     runs-on: ubuntu-latest

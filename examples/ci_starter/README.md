@@ -7,7 +7,7 @@ one direction. Compatibility alone cannot establish that a particular
 payload retains the values or fields needed by your application.
 
 This copyable starter combines a conservative compatibility gate with an
-independent expected projection and hard-byte-budget checks. It uses the
+independent expected projection, parallel-call coverage and hard-byte-budget checks. It uses the
 published v0.3.0 release, not moving main. The older [v0.2.0 starter](https://github.com/Akashsinghpanwar/toolslice/tree/v0.2.0/examples/ci_starter) is still available. No model, API key or external
 tool calls.
 
@@ -24,6 +24,8 @@ toolslice --compare old-policy.json bad-policy.json
 # Exit 1: adding a diagnostic field can break the existing closed consumer.
 python verify_projection.py
 # PASS: all three rows, exact selected fields, hard-byte gate, failure cases.
+python verify_batch.py
+# PASS: exact wire bytes and complete originating calls across four formats.
 ```
 
 The candidate removes an old optional note field; this lets the existing
@@ -38,19 +40,46 @@ an output budget one byte below the measured result, and duplicate keys
 inside an omitted field. The fixed maximum is independent of the candidate.
 A changed fixture or required field must be a conscious test update.
 
+## Cover a complete parallel tool turn
+
+The second script, [verify_batch.py](verify_batch.py), uses an independent
+list of two originating calls and two completed results that arrive in
+reverse order. It tests the same three issue rows and a service-status
+result across four literal JSON formats:
+
+| Adapter | Compact bytes | Complete calls / issue rows |
+| --- | ---: | ---: |
+| Generic JSON | 237 | 2 / 3 |
+| OpenAI Responses | 280 | 2 / 3 |
+| Bedrock Converse | 276 | 2 / 3 |
+| Anthropic Messages | 298 | 2 / 3 |
+
+The expected payload is built independently from the approved fixture and
+wire shape. Every format must fit a fixed 512-byte application cap, accept
+the exact payload size, and refuse one byte less. Each also refuses missing,
+extra, duplicate or tool-name-mismatched results, and duplicate raw JSON
+keys hidden inside omitted fields. The script tests literal serialized
+payloads, not provider calls, total context tokens, or billing. Use your
+provider's corresponding adapter; do not send the generic envelope directly
+to a provider requiring a different message format.
+
+Keep the expected call list from the original authorized assistant turn;
+never rebuild it from completed results. In production, no partial batch
+or raw fallback should be submitted when validation fails.
+
 ## Put it in CI
 
-1. Copy the five JSON files and `verify_projection.py` into
+1. Copy the five JSON files and both verification scripts into
    `tool-contract/` in your repository.
 2. Copy [workflow.yml](workflow.yml) to
    `.github/workflows/tool-contract.yml`.
 3. Replace the synthetic source with authorized, non-sensitive representative
    test fixtures. Keep the approved consumer policy and independent expected
-   values under review. Apply the proposed projection and check the old
+   values under review. Update the originating call fixture, expected wire shape, and fixed cap for your application. Apply the proposed projection and check the old
    consumer's compatibility **before deployment**.
 4. Commit. The workflow fails if the proposed output shape breaks the
    previous closed consumer or a fixture fails exact value, type, order or
-   budget checks.
+   budget checks, or an incomplete batch is accepted.
 
 ToolSlice is not an authorization or automatic secret-removal layer. Do not
 commit real sensitive data to public repos. Compatibility means strict

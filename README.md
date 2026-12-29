@@ -114,7 +114,7 @@ inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 
 | Example | What it demonstrates |
 | --- | --- |
-| [Copyable CI contract starter](examples/ci_starter/README.md) | Gate policy changes and exact output fidelity |
+| [Copyable CI contract starter](examples/ci_starter/README.md) | Gate policy changes, exact output fidelity and complete parallel calls |
 | [Raw JSON boundary](examples/RAW_JSON.md) | Reject ambiguous duplicate keys before parsing |
 | [Batch projection](examples/BATCH.md) | One aggregate byte/token budget across tools |
 | [MCP stdio](GUIDE.md#try-a-real-local-mcp-tool) | Real SDK, derived output schema, explicit failures |
@@ -125,7 +125,7 @@ inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 | [AWS Bedrock Converse](examples/BEDROCK_CONVERSE.md) | Complete multi-tool JSON message, actual offline SDK serialization |
 | [Pydantic AI](examples/PYDANTIC_AI.md) | Actual tool-return boundary, no provider calls |
 | [Pydantic consumer](examples/SCHEMA_IMPORT.md#real-nested-pydantic-consumer) | Import the actual nested consumer schema and validate emitted bytes |
-| [AsOf Guard + ToolSlice v0.2.0](https://github.com/Akashsinghpanwar/asof-guard/blob/bc8d948296c48624c2090570194f4b21a4aa84a5/examples/cross_project/README.md#try-both-released-packages-in-30-seconds) | 94.2% smaller illustrative JSON payloads, all 168 evidence checks pass |
+| [AsOf Guard + ToolSlice v0.3.0](https://github.com/Akashsinghpanwar/asof-guard/blob/106a8f87c2904377139391be5028d2fe6fe31adc/examples/cross_project/CONTEXT_PROJECTION.md) | 96.1% smaller illustrative JSON payloads, all 168 context and evidence checks pass |
 
 ## Learn more
 
