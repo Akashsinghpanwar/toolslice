@@ -100,7 +100,49 @@ def project_bedrock_payload(calls: list[dict[str, Any]],
                             max_bytes=max_bytes, encoding=encoding,
                             max_tokens=max_tokens)
 
-def _project_calls(calls, policies, *, max_calls, max_input_bytes):
+
+def project_anthropic_payload(calls: list[dict[str, Any]],
+                              policies: dict[str, dict[str, Any] | CompiledPolicy],
+                              *, expected_calls: list[dict[str, str]],
+                              max_bytes: int | None = None,
+                              encoding: str | None = None,
+                              max_tokens: int | None = None,
+                              max_calls: int = 100,
+                              max_input_bytes: int = DEFAULT_MAX_INPUT_BYTES) -> bytes:
+    """Return one Claude Messages user turn with complete client tool results.
+
+    expected_calls must be the original assistant turn's client tool-use
+    IDs and names, not reconstructed from results. Each row contains exactly
+    call_id and tool. Reject missing, extra, duplicate or mismatched results
+    before inspecting source content. This adapter handles successful
+    synchronous custom client tool calls only, not server tools, errors,
+    computer/browser toolsets or async continuations. The caller authorizes
+    calls/results and handles refusal separately. Budgets apply to the
+    literal compact message, including escaped JSON text, not provider
+    token usage or HTTP framing. No partial output or raw fallback.
+    """
+    _validate_budget_options(max_bytes, encoding, max_tokens)
+    if type(max_calls) is not int or max_calls < 1:
+        raise ContractError("max_calls must be a positive integer")
+    if type(expected_calls) is not list or not expected_calls or len(expected_calls) > max_calls:
+        raise ContractError("expected_calls must be a nonempty list within max_calls")
+    expected = {}
+    for call in expected_calls:
+        if type(call) is not dict or set(call) != {"call_id", "tool"}:
+            raise ContractError("expected call must contain exactly call_id and tool")
+        call_id, tool = _identifier(call["call_id"]), _identifier(call["tool"])
+        if call_id in expected:
+            raise ContractError("duplicate expected call ID")
+        expected[call_id] = tool
+    projected = _project_calls(calls, policies, max_calls=max_calls,
+                               max_input_bytes=max_input_bytes, expected=expected)
+    items = [{"type": "tool_result", "tool_use_id": row["call_id"],
+              "content": encode(row["output"]).decode("utf-8")} for row in projected]
+    return _bounded_payload({"role": "user", "content": items},
+                            max_bytes=max_bytes, encoding=encoding,
+                            max_tokens=max_tokens)
+
+def _project_calls(calls, policies, *, max_calls, max_input_bytes, expected=None):
     if type(max_input_bytes) is not int or max_input_bytes < 1:
         raise ContractError("max_input_bytes must be a positive integer")
     if type(max_calls) is not int or max_calls < 1:
@@ -123,6 +165,10 @@ def _project_calls(calls, policies, *, max_calls, max_input_bytes):
         seen.add(call_id)
         if tool not in registry:
             raise ContractError("tool has no trusted projection policy")
+        if expected is not None and expected.get(call_id) != tool:
+            raise ContractError("result does not match an expected client tool call")
+    if expected is not None and seen != set(expected):
+        raise ContractError("results do not cover every expected client tool call")
 
     # Measure all wire inputs before decoding or projecting any one result.
     # Raw strings and parsed JSON scalar strings have distinct fields.

@@ -201,3 +201,19 @@ jobs:
           python -m examples.bedrock_converse_demo --max-bytes 7239 > refused.json || rc=$?
           test "$rc" -eq 1
           test ! -s refused.json
+
+  anthropic-messages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install anthropic==2.25.0 httpx2==2.18.4 tiktoken==0.14.0 .
+      - run: python -m unittest discover -s tests -p 'test_anthropic*.py' -v
+      - run: |
+          python -m examples.anthropic_messages_demo --max-bytes 8288 --max-tokens 2450
+          rc=0
+          python -m examples.anthropic_messages_demo --max-bytes 8287 > refused.json || rc=$?
+          test "$rc" -eq 1
+          test ! -s refused.json
