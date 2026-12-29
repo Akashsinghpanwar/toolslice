@@ -2,6 +2,8 @@
 
 ## Unreleased (0.3.0.dev0)
 
+- Pydantic AI local FunctionModel integration: exact tool-return text, call identity, row fidelity and refusal before continuation.
+
 - Import exact nullable two-branch anyOf schemas, including Pydantic nested nullable references, without weakening other constraints.
 
 - Import the supported closed JSON Schema output subset as a trusted projection policy; reject unsupported validation keywords.
