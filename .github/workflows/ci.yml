@@ -184,3 +184,19 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install pydantic-ai-slim==2.85.0 tiktoken==0.14.0 .
       - run: python -m unittest discover -s tests -p test_pydantic_ai_demo.py -v
+
+  bedrock-converse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install botocore==1.45.8 tiktoken==0.14.0 .
+      - run: python -m unittest discover -s tests -p 'test_bedrock*.py' -v
+      - run: |
+          python -m examples.bedrock_converse_demo --max-bytes 7240 --max-tokens 2343
+          rc=0
+          python -m examples.bedrock_converse_demo --max-bytes 7239 > refused.json || rc=$?
+          test "$rc" -eq 1
+          test ! -s refused.json

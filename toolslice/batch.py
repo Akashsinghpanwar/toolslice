@@ -1,6 +1,7 @@
 """Contract a complete set of already-fetched tool results as one payload."""
 from __future__ import annotations
 
+import re
 from typing import Any
 from .core import (BudgetExceeded, CompiledPolicy, ContractError, compile_policy,
                    encode, _enforce_tokens, _slice, _validate_budget_options,
@@ -65,6 +66,39 @@ def project_responses_payload(calls: list[dict[str, Any]],
     return _bounded_payload(items, max_bytes=max_bytes, encoding=encoding,
                             max_tokens=max_tokens)
 
+
+
+def project_bedrock_payload(calls: list[dict[str, Any]],
+                            policies: dict[str, dict[str, Any] | CompiledPolicy],
+                            *, max_bytes: int | None = None,
+                            encoding: str | None = None,
+                            max_tokens: int | None = None,
+                            max_calls: int = 100,
+                            max_input_bytes: int = DEFAULT_MAX_INPUT_BYTES) -> bytes:
+    """Return one Bedrock Converse user message with all JSON tool results.
+
+    The caller supplies already-authorized results linked to the same
+    assistant turn. Every tool-use ID is preserved and must meet the
+    Converse ID syntax. Only object/array roots are supported here; use
+    a named object for scalar values. Budgets cover the complete compact
+    message, not SDK HTTP serialization, model token usage or billing.
+    Decode with json.loads and append to the conversation. No network
+    calls, tool execution, partial output or error/raw fallback.
+    """
+    _validate_budget_options(max_bytes, encoding, max_tokens)
+    projected = _project_calls(calls, policies, max_calls=max_calls,
+                               max_input_bytes=max_input_bytes)
+    blocks = []
+    for row in projected:
+        if not re.fullmatch(r"[a-zA-Z0-9_.:-]{1,64}", row["call_id"]):
+            raise ContractError("invalid Bedrock tool-use ID")
+        if type(row["output"]) not in (dict, list):
+            raise ContractError("Bedrock JSON tool result must be an object or array")
+        blocks.append({"toolResult": {"toolUseId": row["call_id"],
+                                      "content": [{"json": row["output"]}]}})
+    return _bounded_payload({"role": "user", "content": blocks},
+                            max_bytes=max_bytes, encoding=encoding,
+                            max_tokens=max_tokens)
 
 def _project_calls(calls, policies, *, max_calls, max_input_bytes):
     if type(max_input_bytes) is not int or max_input_bytes < 1:

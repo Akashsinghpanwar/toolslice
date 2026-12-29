@@ -2,6 +2,8 @@
 
 ## Unreleased (0.3.0.dev0)
 
+- Bedrock Converse multi-tool JSON message adapter with aggregate budgets, validated tool-use IDs and offline Botocore serialized-request tests.
+
 - Pydantic AI local FunctionModel integration: exact tool-return text, call identity, row fidelity and refusal before continuation.
 
 - Import exact nullable two-branch anyOf schemas, including Pydantic nested nullable references, without weakening other constraints.
