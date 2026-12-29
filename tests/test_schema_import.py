@@ -141,3 +141,73 @@ class SchemaImportTests(unittest.TestCase):
             failed=subprocess.run(cmd,cwd=ROOT,capture_output=True)
             self.assertEqual(failed.returncode,2)
             self.assertFalse(failed.stdout)
+
+    def test_nullable_anyof_preserves_required_and_reference_shapes(self):
+        nullable = {"anyOf": [{"$ref": "#/$defs/Item"}, {"type": "null"}]}
+        schema = {"$defs": {"Item": {"type": "object", "additionalProperties": False,
+                  "properties": {"name": {"type": "string"}}, "required": ["name"]}},
+                  "type": "object", "additionalProperties": False,
+                  "properties": {"item": nullable,
+                                 "labels": {"type": "array", "items": {"anyOf": [
+                                     {"type": "null"}, {"type": "string"}]}}},
+                  "required": ["item", "labels"]}
+        policy = policy_from_schema(schema)
+        self.assertEqual(project({"item": {"name": "A", "extra": 2},
+                                  "labels": [None, "B"]}, policy).value,
+                         {"item": {"name": "A"}, "labels": [None, "B"]})
+        self.assertEqual(project({"item": None, "labels": []}, policy).value,
+                         {"item": None, "labels": []})
+        self.assertEqual(output_schema(policy)["properties"]["item"]["type"], ["object", "null"])
+        for invalid in [{"labels": []}, {"item": {}, "labels": []},
+                        {"item": None, "labels": [4]}, {"item": False, "labels": []}]:
+            with self.subTest(invalid=invalid), self.assertRaises(ContractError):
+                project(invalid, policy)
+
+    def test_nullable_anyof_never_weakens_constraints(self):
+        null = {"type": "null"}
+        good = {"anyOf": [{"type": "string"}, null]}
+        self.assertEqual(project(None, policy_from_schema(good)).value, None)
+        invalid = [
+            {"anyOf": [null, null]}, {"anyOf": [null]},
+            {"anyOf": [null, {"type": "string"}, {"type": "number"}]},
+            {"anyOf": [{"type": "string"}, {"type": "integer"}]},
+            {"anyOf": [null, {"type": "string", "minLength": 1}]},
+            {"anyOf": [null, {"type": ["string", "null"]}]},
+            {"anyOf": [null, {"type": "string"}], "type": "integer"},
+            {"anyOf": [null, {"type": "string"}], "maxLength": 4},
+            {"anyOf": [null, {"type": "string"}], "default": None},
+            {"anyOf": [null, {"$ref": "#/$defs/Missing"}]},
+            {"anyOf": [null, True]},
+            {"anyOf": [{"type": "null", "not": {}}, {"type": "string"}]},
+            {"oneOf": [null, {"type": "string"}]},
+            {"$defs": {"N": {"type": "null"}}, "anyOf": [null, {"$ref": "#/$defs/N"}]},
+        ]
+        for schema in invalid:
+            with self.subTest(schema=schema), self.assertRaises(ContractError):
+                policy_from_schema(schema)
+
+    @unittest.skipUnless(importlib.util.find_spec("pydantic"), "optional Pydantic consumer")
+    def test_real_pydantic_required_nullable_output(self):
+        from examples.pydantic_consumer import NullableIssuePage, project_nullable_page
+        raw, _ = load_demo()
+        expected = []
+        for idx, row in enumerate(raw["issues"]):
+            row["owner"] = None if idx % 2 else {"login": "user", "email": "discard"}
+            row["labels"] = [None, "bug"]
+            expected.append({"id": row["id"], "owner": None if idx % 2 else {"login": "user"},
+                             "labels": [None, "bug"]})
+        schema = NullableIssuePage.model_json_schema()
+        self.assertIn("anyOf", json.dumps(schema))
+        visible, parsed = project_nullable_page(raw)
+        self.assertEqual(parsed.model_dump(), {"issues": expected})
+        self.assertEqual(json.loads(visible), {"issues": expected})
+        self.assertEqual(len(parsed.issues), 20)
+        self.assertEqual(project_nullable_page(raw, max_bytes=len(visible))[0], visible)
+        with self.assertRaises(ContractError):
+            project_nullable_page(raw, max_bytes=len(visible)-1)
+        for bad in [lambda r: r.pop("owner"), lambda r: r.update(owner={"login": 7}),
+                    lambda r: r.update(labels=[True])]:
+            broken = deepcopy(raw)
+            bad(broken["issues"][0])
+            with self.assertRaises(ContractError):
+                project_nullable_page(broken)

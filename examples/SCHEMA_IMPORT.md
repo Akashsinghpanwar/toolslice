@@ -36,12 +36,14 @@ payload = contract.payload(already_authorized_raw_result, max_bytes=4096)
   list is optional; omitted means no required properties.
 - Homogeneous arrays with a single supported `items` schema.
 - Strict string, integer, number, boolean and null types. A union of one
-  supported type and null expresses nullable values.
+  supported type and null expresses nullable values. A two-branch `anyOf`
+  with exactly one plain `{"type": "null"}` branch and one supported
+  non-null branch is also accepted (including a local $ref).
 - String title/description annotations may be dropped because they do not
   constrain validation.
 - Root-level `$defs` and direct, acyclic `#/$defs/Name` references with simple
   ASCII definition names. All definitions must be used. No external URLs,
-  anchors, nested definitions, constraint-bearing reference siblings or
+  anchors, nested definitions, constraint-bearing reference/anyOf siblings or
   recursive schemas. Expansion is bounded to 4,096 visits and depth 40.
 
 All other keywords or constructs are **rejected**, including open objects,
@@ -73,8 +75,16 @@ python -m examples.pydantic_consumer
 
 See [the source](pydantic_consumer.py). The model must have reviewed,
 closed, supported output types; arbitrary Pydantic schemas (e.g. constrained
-strings, defaults, unions emitted as `anyOf`, recursive models) are not
-supported by this importer. Pydantic remains optional.
+strings, defaults, general unions, recursive models) are not
+supported by this importer, except for the exact two-branch nullable union
+described above. (Defaults remain unsupported.) Pydantic remains optional.
+
+The example also validates a second consumer with required-but-nullable
+nested owners and nullable array items, using actual Pydantic-generated
+`anyOf` schemas. All 20 rows are retained, including ten explicit null
+owners. Missing owners, wrong owner types, wrong label types and a budget
+one byte below the exact output refuse. Required-but-nullable is not the
+same as optional: a missing required field is never replaced with null.
 
 For a provenance-sensitive consumer, keep source IDs explicitly. A
 [combined replay with released AsOf Guard and ToolSlice v0.2.0](https://github.com/Akashsinghpanwar/asof-guard/blob/c5b49938386147b385216e964b06f05c1f64de62/examples/cross_project/README.md)

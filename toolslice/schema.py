@@ -83,6 +83,23 @@ def policy_from_schema(schema: dict[str, Any]) -> dict[str, Any]:
                 raise ContractError(f"recursive schema reference at {path or '/'}")
             used.add(name)
             return convert(definitions[name], path, active=(*active, name), depth=depth + 1)
+        if "anyOf" in node:
+            # Pydantic emits a two-branch union for required nullable fields.
+            # Only an exact null branch plus a supported non-null branch
+            # can be represented by our existing nullable flag.
+            if "type" in node or set(node) - (allowed | {"anyOf"}):
+                raise ContractError(f"unsupported anyOf siblings at {path or '/'}")
+            branches = node["anyOf"]
+            if type(branches) is not list or len(branches) != 2:
+                raise ContractError(f"only two-branch nullable anyOf is supported at {path or '/'}")
+            null_branches = [branch for branch in branches if branch == {"type": "null"}]
+            if len(null_branches) != 1:
+                raise ContractError(f"anyOf requires exactly one plain null branch at {path or '/'}")
+            child = next(branch for branch in branches if branch != {"type": "null"})
+            policy = convert(child, path, active=active, depth=depth + 1)
+            if policy["type"] == "null" or policy.get("nullable"):
+                raise ContractError(f"anyOf non-null branch must be one non-null type at {path or '/'}")
+            return {**policy, "nullable": True}
         kind = node.get("type")
         nullable = False
         if type(kind) is list:

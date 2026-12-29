@@ -33,5 +33,39 @@ def main():
     print(f"{len(visible):,} compact JSON bytes; {len(parsed.issues)} rows")
 
 
+class Owner(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    login: str
+
+
+class NullableIssue(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    id: int
+    owner: Owner | None  # required property, but explicitly nullable
+    labels: list[str | None]
+
+
+class NullableIssuePage(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    issues: list[NullableIssue]
+
+
+def project_nullable_page(raw, *, max_bytes=4096):
+    contract = compile_policy(policy_from_schema(NullableIssuePage.model_json_schema()))
+    visible = contract.payload(raw, max_bytes=max_bytes)
+    return visible, NullableIssuePage.model_validate_json(visible, strict=True)
+
+
+def nullable_demo():
+    raw, _ = load_demo()
+    for idx, row in enumerate(raw["issues"]):
+        row["owner"] = None if idx % 2 else {"login": "user", "email": "discard"}
+        row["labels"] = [None, "bug"]
+    visible, parsed = project_nullable_page(raw)
+    print(f"{len(visible):,} compact JSON bytes; {len(parsed.issues)} nullable rows; "
+          f"{sum(row.owner is None for row in parsed.issues)} null owners")
+
+
 if __name__ == "__main__":
     main()
+    nullable_demo()
