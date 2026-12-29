@@ -16,6 +16,12 @@ No model, API key, telemetry or mandatory runtime dependencies.
 
 ## Try it in 30 seconds
 
+The v0.3.0 snapshot adds originating-call coverage, new provider adapters,
+and stricter consumer schema import. Once the [v0.3.0 GitHub pre-release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.3.0)
+is published, download its wheel, verify the accompanying SHA-256 checksums,
+install in a fresh Python 3.10+ environment and run `toolslice --demo`.
+The v0.2.0 quickstart below remains pinned for reproducibility.
+
 Python 3.10+, in a fresh virtual environment. The pinned wheel is the
 actual published release; pip verifies its SHA-256. No Git required:
 
@@ -36,8 +42,7 @@ result. No checkout or fixture file needed after installation.
 
 This uses the exact [v0.2.0 GitHub pre-release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.2.0).
 The [initial v0.1.0 alpha](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.1.0)
-predates this demo and newer integrations. Main now identifies itself as
-`0.3.0.dev0` (unreleased); the v0.2.0 tag remains unchanged. No PyPI release.
+predates this demo and newer integrations. This snapshot identifies itself as `0.3.0`; the v0.2.0 tag remains unchanged. No PyPI release.
 [Installation and release details](GUIDE.md#install).
 
 ## Use it in your agent

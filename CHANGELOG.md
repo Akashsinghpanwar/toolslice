@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.3.0.dev0)
+## 0.3.0 (early alpha, 2026-12-29)
 
 - Optional originating-call scope for generic, Responses and Bedrock batch adapters, sharing strict Claude ID/name coverage preflight; offline SDK demos refuse missing/mismatched results before client construction.
 
