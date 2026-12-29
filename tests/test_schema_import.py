@@ -63,7 +63,7 @@ class SchemaImportTests(unittest.TestCase):
             {**good,"required":["other"]}, {**good,"required":["x","x"]},
             {**good,"$schema":"http://json-schema.org/draft-07/schema#"},
             {**good,"$defs":{"unused":{"type":"string"}}},{**good,"patternProperties":{}},{**good,"unevaluatedProperties":False},
-            {"type":"string","enum":["x"]},{"type":"string","pattern":"^a"},
+            {"type":"integer","enum":[1]},{"type":"string","pattern":"^a"},
             {"type":"number","minimum":0},{"type":"array","items":{"type":"integer"},"minItems":1},
             {"type":"array","prefixItems":[{"type":"integer"}]},{"type":"array","items":True},
             {"type":"string","format":"email"},{"$ref":"#/x"},{"anyOf":[{"type":"string"}]},

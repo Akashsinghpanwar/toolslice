@@ -17,6 +17,9 @@ def _problems(candidate: _Node, consumer: _Node, path: str = "") -> list[dict[st
     unsupported = _types(candidate) - _types(consumer)
     if unsupported:
         issues.append({"path": path, "code": "TYPE_NOT_ACCEPTED", "types": sorted(unsupported)})
+    if candidate.kind == consumer.kind == "string" and consumer.enum is not None:
+        if candidate.enum is None or not set(candidate.enum) <= set(consumer.enum):
+            issues.append({"path": path, "code": "ENUM_NOT_ACCEPTED"})
     if candidate.kind == consumer.kind == "object":
         produced = {name: (node, required) for name, node, required in candidate.fields}
         accepted = {name: (node, required) for name, node, required in consumer.fields}
@@ -35,7 +38,7 @@ def _problems(candidate: _Node, consumer: _Node, path: str = "") -> list[dict[st
 
 def compare_policies(old: dict[str, Any] | CompiledPolicy,
                      new: dict[str, Any] | CompiledPolicy) -> dict[str, Any]:
-    """Check both directions of closed, strict projected-output shape inclusion.
+    """Check both directions of closed, strict projected-output shape and string-domain inclusion.
 
     old_accepts_new_outputs means every shape that the new policy can emit is
     accepted by the old closed consumer contract. The reverse checks whether

@@ -8,6 +8,8 @@ from .core import CompiledPolicy, _Node, compile_policy
 def _schema(node: _Node) -> dict[str, Any]:
     kind = node.kind
     result: dict[str, Any] = {"type": [kind, "null"] if node.nullable and kind != "null" else kind}
+    if node.enum is not None:
+        result["enum"] = [*node.enum, None] if node.nullable else list(node.enum)
     if kind == "object":
         result.update({
             "properties": {name: _schema(spec) for name, spec, _ in node.fields},
@@ -113,6 +115,20 @@ def policy_from_schema(schema: dict[str, Any]) -> dict[str, Any]:
         policy = {"type": kind}
         if nullable:
             policy["nullable"] = True
+        if kind == "string" and ("enum" in node or "const" in node):
+            allowed |= {"enum", "const"}
+            if "enum" in node and "const" in node:
+                raise ContractError(f"cannot combine enum and const at {path or '/'}")
+            values = node["enum"] if "enum" in node else [node["const"]]
+            if (type(values) is not list or not values
+                    or any(v is not None and type(v) is not str for v in values)
+                    or len(set(values)) != len(values)
+                    or (None in values) != nullable):
+                raise ContractError(f"unsupported string enum/null constraint at {path or '/'}")
+            strings = [v for v in values if v is not None]
+            if not strings:
+                raise ContractError(f"string enum needs at least one string at {path or '/'}")
+            policy["enum"] = strings
         if kind == "object":
             allowed |= {"properties", "required", "additionalProperties"}
             properties = node.get("properties")

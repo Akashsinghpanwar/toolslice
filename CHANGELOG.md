@@ -2,6 +2,8 @@
 
 ## Unreleased (0.3.0.dev0)
 
+- Strict string enums and supported string enum/const JSON Schema import, immutable domain enforcement, bidirectional compatibility and actual Pydantic enum/literal consumer tests.
+
 - Bedrock Converse multi-tool JSON message adapter with aggregate budgets, validated tool-use IDs and offline Botocore serialized-request tests.
 
 - Pydantic AI local FunctionModel integration: exact tool-return text, call identity, row fidelity and refusal before continuation.

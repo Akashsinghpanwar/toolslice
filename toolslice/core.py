@@ -70,6 +70,7 @@ class _Node:
     nullable: bool
     fields: tuple[tuple[str, _Node, bool], ...] = ()
     items: _Node | None = None
+    enum: tuple[str, ...] | None = None
 
 
 def _compile_node(node: Any, path: str = "", depth: int = 0) -> _Node:
@@ -84,6 +85,7 @@ def _compile_node(node: Any, path: str = "", depth: int = 0) -> _Node:
     allowed = {"type", "nullable"}
     compiled_fields = []
     items = None
+    enum = None
     if kind == "object":
         allowed |= {"fields", "optional"}
         fields = node.get("fields")
@@ -104,9 +106,16 @@ def _compile_node(node: Any, path: str = "", depth: int = 0) -> _Node:
         items = _compile_node(node.get("items"), _path(path, "*"), depth + 1)
     elif kind not in _TYPES:
         raise ContractError(f"unsupported policy type at {path or '/'}")
+    if kind == "string" and "enum" in node:
+        allowed.add("enum")
+        values = node["enum"]
+        if (type(values) is not list or not values or any(type(v) is not str for v in values)
+                or len(set(values)) != len(values)):
+            raise ContractError(f"string enum must contain unique strings at {path or '/'}")
+        enum = tuple(values)
     if set(node) - allowed:
         raise ContractError(f"unknown policy keys at {path or '/'}")
-    return _Node(kind, nullable, tuple(compiled_fields), items)
+    return _Node(kind, nullable, tuple(compiled_fields), items, enum)
 
 
 @dataclass(frozen=True, slots=True, init=False)
@@ -159,6 +168,8 @@ def _slice(source: Any, spec: _Node, path: str = "") -> Any:
             or kind == "integer" and type(source) is int
             or kind == "number" and type(source) in (int, float)
             or kind == "boolean" and type(source) is bool):
+        if spec.enum is not None and source not in spec.enum:
+            raise ContractError(f"string outside allowed enum at {path or '/'}")
         return source
     raise ContractError(f"expected {kind} at {path or '/'}")
 

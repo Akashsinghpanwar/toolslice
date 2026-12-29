@@ -289,12 +289,14 @@ Important examples:
 | Integer becomes number | No (float may appear) |
 | Number becomes integer | Yes |
 | Non-nullable becomes nullable | No |
+| Add an allowed string enum value (development) | No |
+| Remove an allowed string enum value (development) | Yes |
 
 Python equivalent: `compare_policies(old, new)` also accepts compiled
 contracts. Paths use JSON Pointer escaping, with `*` indicating array items
 and an empty root path. The check uses ToolSlice's strict Python scalar
 types, not broader JSON Schema mathematical-integer semantics. It compares
-possible projected **output shapes**, not acceptance of upstream input,
+possible projected **output shapes and explicit string domains**, not acceptance of upstream input,
 semantic sufficiency, object-key serialization order, external provider
 subsets, token/byte budgets, authorization or actual production migrations.
 
@@ -352,6 +354,9 @@ example using the payload-only API.
   permits null on a node. Measurements and projection preserve parsed JSON
   values, not the original number spelling or formatting; Python floats use
   binary floating-point. Use strings for exact decimal amounts if needed.
+- Development: a string node can specify a nonempty unique `enum` list of
+  strings; values outside it fail closed. Null is controlled independently
+  by `nullable`. See [string enum schema import](examples/SCHEMA_IMPORT.md#string-enum-and-literal-consumer-development).
 - `max_bytes` is a hard bound on compact JSON bytes (the CLI adds one newline).
   An optional named encoding enforces the literal JSON token count, not the
   provider's total request budget.

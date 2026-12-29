@@ -1,4 +1,7 @@
 """Use a reviewed Pydantic consumer model, not the verbose source schema."""
+from enum import Enum
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict
 
 from toolslice import compile_policy, policy_from_schema
@@ -66,6 +69,42 @@ def nullable_demo():
           f"{sum(row.owner is None for row in parsed.issues)} null owners")
 
 
+# String enum, required nullable enum and a string literal are enforced by
+# the same imported output contract; the original consumer still validates.
+class State(str, Enum):
+    open = "open"
+    closed = "closed"
+
+
+class EnumIssue(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    id: int
+    state: State
+    previous_state: State | None
+    record_type: Literal["issue"]
+
+
+class EnumPage(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    issues: list[EnumIssue]
+
+
+def project_enum_page(raw, *, max_bytes=4096):
+    contract = compile_policy(policy_from_schema(EnumPage.model_json_schema()))
+    visible = contract.payload(raw, max_bytes=max_bytes)
+    return visible, EnumPage.model_validate_json(visible, strict=True)
+
+
+def enum_demo():
+    raw, _ = load_demo()
+    for i,row in enumerate(raw["issues"]):
+        row["previous_state"] = None if i % 2 else "closed"
+        row["record_type"] = "issue"
+    visible, parsed = project_enum_page(raw)
+    print(f"{len(visible):,} compact JSON bytes; {len(parsed.issues)} rows with enum and literal validation")
+
+
 if __name__ == "__main__":
     main()
     nullable_demo()
+    enum_demo()
