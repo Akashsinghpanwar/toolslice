@@ -18,7 +18,8 @@ def _identifier(value):
 
 def project_batch_payload(calls: list[dict[str, Any]],
                           policies: dict[str, dict[str, Any] | CompiledPolicy],
-                          *, max_bytes: int | None = None,
+                          *, expected_calls: list[dict[str, str]] | None = None,
+                          max_bytes: int | None = None,
                           encoding: str | None = None,
                           max_tokens: int | None = None,
                           max_calls: int = 100,
@@ -30,21 +31,27 @@ def project_batch_payload(calls: list[dict[str, Any]],
     parsed sources are separately validated but do not count toward that cap.
     The application supplies
     the trusted per-tool registry, and has already authorized each tool
-    invocation and its result destination. This function never calls tools.
+    invocation and its result destination. If supplied, expected_calls must
+    be independent originating call IDs and names; require exact coverage
+    before reading sources. Omitting it checks only the supplied results.
+    This function never calls tools.
     The returned bytes encode [{call_id, tool, output}, ...] as one compact
     JSON document. Budgets apply to that literal document, not the provider's
     message framing or billing. On any failure, no partial payload is returned.
     """
     _validate_budget_options(max_bytes, encoding, max_tokens)
     projected = _project_calls(calls, policies, max_calls=max_calls,
-                               max_input_bytes=max_input_bytes)
+                               max_input_bytes=max_input_bytes,
+                               expected=_expected_registry(expected_calls, max_calls)
+                               if expected_calls is not None else None)
     return _bounded_payload(projected, max_bytes=max_bytes, encoding=encoding,
                             max_tokens=max_tokens)
 
 
 def project_responses_payload(calls: list[dict[str, Any]],
                               policies: dict[str, dict[str, Any] | CompiledPolicy],
-                              *, max_bytes: int | None = None,
+                              *, expected_calls: list[dict[str, str]] | None = None,
+                              max_bytes: int | None = None,
                               encoding: str | None = None,
                               max_tokens: int | None = None,
                               max_calls: int = 100,
@@ -56,11 +63,15 @@ def project_responses_payload(calls: list[dict[str, Any]],
     the budget counts the entire serialized input array including quoting,
     escaping, type and call_id fields. This is not a provider token or
     billing estimate. Decode the array with json.loads before SDK use.
-    No network calls; no partial output or fallback on failure.
+    Supply expected_calls from the originating assistant response to verify
+    exact call ID/name coverage. Without it, only supplied results are
+    checked. No network calls; no partial output or fallback on failure.
     """
     _validate_budget_options(max_bytes, encoding, max_tokens)
     projected = _project_calls(calls, policies, max_calls=max_calls,
-                               max_input_bytes=max_input_bytes)
+                               max_input_bytes=max_input_bytes,
+                               expected=_expected_registry(expected_calls, max_calls)
+                               if expected_calls is not None else None)
     items = [{"type": "function_call_output", "call_id": row["call_id"],
               "output": encode(row["output"]).decode("utf-8")} for row in projected]
     return _bounded_payload(items, max_bytes=max_bytes, encoding=encoding,
@@ -70,7 +81,8 @@ def project_responses_payload(calls: list[dict[str, Any]],
 
 def project_bedrock_payload(calls: list[dict[str, Any]],
                             policies: dict[str, dict[str, Any] | CompiledPolicy],
-                            *, max_bytes: int | None = None,
+                            *, expected_calls: list[dict[str, str]] | None = None,
+                            max_bytes: int | None = None,
                             encoding: str | None = None,
                             max_tokens: int | None = None,
                             max_calls: int = 100,
@@ -82,12 +94,16 @@ def project_bedrock_payload(calls: list[dict[str, Any]],
     Converse ID syntax. Only object/array roots are supported here; use
     a named object for scalar values. Budgets cover the complete compact
     message, not SDK HTTP serialization, model token usage or billing.
+    Supply expected_calls from the originating assistant turn for exact
+    coverage; without it, only supplied results are checked.
     Decode with json.loads and append to the conversation. No network
     calls, tool execution, partial output or error/raw fallback.
     """
     _validate_budget_options(max_bytes, encoding, max_tokens)
     projected = _project_calls(calls, policies, max_calls=max_calls,
-                               max_input_bytes=max_input_bytes)
+                               max_input_bytes=max_input_bytes,
+                               expected=_expected_registry(expected_calls, max_calls)
+                               if expected_calls is not None else None)
     blocks = []
     for row in projected:
         if not re.fullmatch(r"[a-zA-Z0-9_.:-]{1,64}", row["call_id"]):
@@ -122,6 +138,17 @@ def project_anthropic_payload(calls: list[dict[str, Any]],
     token usage or HTTP framing. No partial output or raw fallback.
     """
     _validate_budget_options(max_bytes, encoding, max_tokens)
+    expected = _expected_registry(expected_calls, max_calls)
+    projected = _project_calls(calls, policies, max_calls=max_calls,
+                               max_input_bytes=max_input_bytes, expected=expected)
+    items = [{"type": "tool_result", "tool_use_id": row["call_id"],
+              "content": encode(row["output"]).decode("utf-8")} for row in projected]
+    return _bounded_payload({"role": "user", "content": items},
+                            max_bytes=max_bytes, encoding=encoding,
+                            max_tokens=max_tokens)
+
+
+def _expected_registry(expected_calls, max_calls):
     if type(max_calls) is not int or max_calls < 1:
         raise ContractError("max_calls must be a positive integer")
     if type(expected_calls) is not list or not expected_calls or len(expected_calls) > max_calls:
@@ -134,13 +161,8 @@ def project_anthropic_payload(calls: list[dict[str, Any]],
         if call_id in expected:
             raise ContractError("duplicate expected call ID")
         expected[call_id] = tool
-    projected = _project_calls(calls, policies, max_calls=max_calls,
-                               max_input_bytes=max_input_bytes, expected=expected)
-    items = [{"type": "tool_result", "tool_use_id": row["call_id"],
-              "content": encode(row["output"]).decode("utf-8")} for row in projected]
-    return _bounded_payload({"role": "user", "content": items},
-                            max_bytes=max_bytes, encoding=encoding,
-                            max_tokens=max_tokens)
+    return expected
+
 
 def _project_calls(calls, policies, *, max_calls, max_input_bytes, expected=None):
     if type(max_input_bytes) is not int or max_input_bytes < 1:
@@ -166,9 +188,9 @@ def _project_calls(calls, policies, *, max_calls, max_input_bytes, expected=None
         if tool not in registry:
             raise ContractError("tool has no trusted projection policy")
         if expected is not None and expected.get(call_id) != tool:
-            raise ContractError("result does not match an expected client tool call")
+            raise ContractError("result does not match an expected tool call")
     if expected is not None and seen != set(expected):
-        raise ContractError("results do not cover every expected client tool call")
+        raise ContractError("results do not cover every expected tool call")
 
     # Measure all wire inputs before decoding or projecting any one result.
     # Raw strings and parsed JSON scalar strings have distinct fields.

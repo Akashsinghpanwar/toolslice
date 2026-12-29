@@ -41,4 +41,8 @@ class BedrockDemoTests(unittest.TestCase):
                 run_demo(calls, policies, max_tokens=2342)
             with self.assertRaises(ContractError):
                 run_demo([calls[0], dict(calls[1], source={})], policies)
+            with self.assertRaises(ContractError):
+                run_demo(calls[:1], policies)
+            with self.assertRaises(ContractError):
+                run_demo([calls[0], dict(calls[1], call_id="unexpected")], policies)
             send.assert_not_called()

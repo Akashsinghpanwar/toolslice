@@ -8,14 +8,20 @@ from unittest.mock import patch
 
 from toolslice import ContractError, encode, project_bedrock_payload
 from toolslice.tokenizer import count_output_tokens
-from .batch_demo import fixture
+from .batch_demo import fixture, fixture_expected_calls
 
 
 class _Captured(Exception):
     """Stop at the SDK HTTP boundary without sending anything."""
 
 
-def capture_request(calls, message):
+def fixture_assistant():
+    return {"role": "assistant", "content": [
+        {"toolUse": {"toolUseId": c["call_id"], "name": c["tool"], "input": {}}}
+        for c in fixture_expected_calls()]}
+
+
+def capture_request(assistant, message):
     """Capture the actual serialized request with a mocked HTTP transport."""
     import botocore.session
     from botocore.config import Config
@@ -27,13 +33,10 @@ def capture_request(calls, message):
         endpoint_url="https://bedrock.invalid",
         config=Config(retries={"total_max_attempts": 1}, proxies={}),
     )
-    assistant = {"role": "assistant", "content": [
-        {"toolUse": {"toolUseId": c["call_id"], "name": c["tool"], "input": {}}}
-        for c in calls]}
     tools = {"tools": [{"toolSpec": {
         "name": name, "description": "Read-only fixture",
         "inputSchema": {"json": {"type": "object", "properties": {}}}}}
-        for name in dict.fromkeys(c["tool"] for c in calls)]}
+        for name in dict.fromkeys(c["toolUse"]["name"] for c in assistant["content"])]}
 
     # The real SDK validates and serializes the request; no HTTP or AWS call.
     with patch.object(client._endpoint.http_session, "send", side_effect=_Captured) as transport:
@@ -55,11 +58,15 @@ def capture_request(calls, message):
 def run_demo(calls, policies, *, max_bytes=None, max_tokens=None):
     # The protected path is evaluated first. Never send even a partial
     # result or construct the raw comparator when a contract fails.
-    payload = project_bedrock_payload(calls, policies, max_bytes=max_bytes,
+    assistant = fixture_assistant()
+    expected = [{"call_id": b["toolUse"]["toolUseId"], "tool": b["toolUse"]["name"]}
+                for b in assistant["content"]]
+    payload = project_bedrock_payload(calls, policies, expected_calls=expected,
+                                     max_bytes=max_bytes,
                                      encoding="o200k_base", max_tokens=max_tokens)
-    after = capture_request(calls, json.loads(payload))
+    after = capture_request(assistant, json.loads(payload))
     # Raw comparator is restricted to this public/synthetic fixture.
-    before = capture_request(calls, {"role": "user", "content": [
+    before = capture_request(assistant, {"role": "user", "content": [
         {"toolResult": {"toolUseId": c["call_id"], "content": [{"json": c["source"]}]}}
         for c in calls]})
     a, b = encode(after["messages"][-1]), encode(before["messages"][-1])

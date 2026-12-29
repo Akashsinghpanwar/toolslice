@@ -81,6 +81,7 @@ print(result.value)
   proposed output contracts before deployment.
 - Project raw JSON while rejecting duplicate keys anywhere in the input.
 - Budget multiple function outputs together, preserving their call IDs.
+- On development main, verify the [complete original call scope](examples/BATCH.md#verify-the-original-call-scope-development) before projection.
 
 Keep the policy under application control. Authorize data access **before**
 projection; ToolSlice does not infer relevance, detect secrets, or guarantee

@@ -9,6 +9,12 @@ from toolslice import ContractError, BudgetExceeded, project_batch_payload
 HERE = Path(__file__).resolve().parent
 
 
+def fixture_expected_calls():
+    """Original synthetic assistant calls, independent of completed results."""
+    return [{"call_id": "issues-1", "tool": "list_issues"},
+            {"call_id": "events-1", "tool": "list_events"}]
+
+
 def fixture():
     def load(path):
         return json.loads((HERE / path).read_text(encoding="utf-8"))
@@ -26,7 +32,7 @@ def main():
     parser.add_argument("--encoding",default=None)
     args = parser.parse_args()
     try:
-        payload=project_batch_payload(*fixture(),max_bytes=args.max_bytes,
+        payload=project_batch_payload(*fixture(),expected_calls=fixture_expected_calls(),max_bytes=args.max_bytes,
                                       encoding=args.encoding,max_tokens=args.max_tokens)
     except BudgetExceeded as exc:
         print(f"batch refused: {exc}",file=sys.stderr)

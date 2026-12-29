@@ -6,7 +6,7 @@ import json
 import sys
 
 from toolslice import BudgetExceeded, ContractError, project_responses_payload
-from .batch_demo import fixture
+from .batch_demo import fixture, fixture_expected_calls
 from .openai_responses_demo import offline_send
 
 
@@ -14,11 +14,13 @@ def offline_batch_request(calls, policies, *, max_bytes=None, max_tokens=None,
                           encoding="o200k_base", max_input_bytes=10_000_000):
     """Calls must have already been authorized and linked to one response.
 
-    The fixture contains two read-only results, not live model calls.
+    The fixture contains two independent, known original assistant calls,
+    not live model calls. The results must cover that fixed scope.
     Refuse the whole continuation before client construction if any
     result or the shared input-array budget fails.
     """
-    payload = project_responses_payload(calls, policies, max_bytes=max_bytes,
+    payload = project_responses_payload(calls, policies, expected_calls=fixture_expected_calls(),
+                                        max_bytes=max_bytes,
                                         encoding=encoding, max_tokens=max_tokens,
                                         max_input_bytes=max_input_bytes)
     return offline_send(json.loads(payload))

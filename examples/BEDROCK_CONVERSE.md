@@ -24,7 +24,10 @@ calls = [{"call_id": "tooluse_123", "tool": "list_issues", "source": {
 policies = {"list_issues": {"type": "object", "fields": {
     "issues": {"type": "array", "items": {"type": "object", "fields": {
         "id": {"type": "integer"}, "status": {"type": "string"}}}}}}}
-message = json.loads(project_bedrock_payload(calls, policies, max_bytes=300))
+# Capture this independently from the original assistant tool-use turn.
+expected_calls = [{"call_id": "tooluse_123", "tool": "list_issues"}]
+message = json.loads(project_bedrock_payload(
+    calls, policies, expected_calls=expected_calls, max_bytes=300))
 assert message == {"role": "user", "content": [{"toolResult": {
     "toolUseId": "tooluse_123", "content": [{"json": {
         "issues": [{"id": 17, "status": "open"}]}}]}}]}
@@ -36,7 +39,13 @@ Use JSON objects/arrays as tool results (wrap scalar values in a named
 object). Invalid or duplicate IDs, absent registry entries, wrong types,
 ambiguous raw JSON, and oversize output raise a contract error before any
 payload is returned. Do not pass the raw result to the model on that error.
-The adapter deliberately omits model-specific optional status fields.
+The new optional `expected_calls` keyword verifies exact result ID/name
+coverage against the independently saved originating assistant tool-use
+blocks before source decoding or field projection. Omitting it preserves
+the earlier supplied-results-only behavior. The SDK replay now builds the
+assistant message independently of completed results and rejects missing
+or mismatched calls before constructing the SDK client. The adapter
+deliberately omits model-specific optional status fields.
 
 ## Reproduce the offline SDK experiment
 

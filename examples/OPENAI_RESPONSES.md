@@ -95,8 +95,14 @@ calls = [
     {"call_id": "call_a", "tool": "list_issues", "source": issues},
     {"call_id": "call_b", "tool": "list_events", "source": events},
 ]
+# From the independently retained originating response, not results:
+expected_calls = [
+    {"call_id": item.call_id, "tool": item.name}
+    for item in originating_response.output if item.type == "function_call"
+]
 payload = project_responses_payload(
-    calls, trusted_policies, encoding="o200k_base", max_tokens=2444
+    calls, trusted_policies, expected_calls=expected_calls,
+    encoding="o200k_base", max_tokens=2444
 )
 items = json.loads(payload)
 # Only after this succeeds, pass items as input to the SDK continuation.
@@ -105,10 +111,13 @@ items = json.loads(payload)
 This helper takes parsed JSON in `source` or raw UTF-8 JSON text/bytes
 in `source_json` (latest development checkout). It validates every
 source and policy and refuses the whole batch on any missing field, duplicate
-call ID, unknown tool or budget violation. It cannot know which calls a model
-originally requested: your application must match every supplied result to
-the originating response, validate arguments and enforce authorization and
-completeness before projection.
+call ID, unknown tool or budget violation. With the new development
+`expected_calls` keyword, it also refuses missing, extra or mismatched
+results before reading result content. The caller must collect the complete
+authorized synchronous function-call scope from the actual originating
+response (and handle incomplete or unsupported calls separately). Omitting
+the keyword retains older supplied-results-only behavior. Validate
+arguments, response identity and authorization before dispatch.
 
 Reproduce the measured example with the pinned dependencies from the first
 section. The real SDK uses an offline HTTP mock transport:
@@ -130,7 +139,9 @@ remain, with their original call IDs. The SDK test captures the outbound
 request, reserializes its `input` array using ToolSlice's compact encoding,
 and checks byte-for-byte equality to the budgeted payload. The projected array
 passes at exactly 2,444 tokens or 8,270 bytes; one less refuses before the SDK
-client is constructed. Each individual output string fits 2,000 tokens, but
+client is constructed. The demo also refuses a missing result or wrong
+call ID against its independently fixed synthetic origin before client
+construction. Each individual output string fits 2,000 tokens, but
 the combined array does not.
 
 These are literal local tokenizer counts of the compact serialized input

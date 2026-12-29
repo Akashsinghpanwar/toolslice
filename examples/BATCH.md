@@ -30,6 +30,34 @@ the entire batch to fail. The default call cap is 100. No result or array
 row is silently removed. A successful return contains only the envelope;
 there is no automatic raw fallback.
 
+## Verify the original call scope (development)
+
+A payload can fit its budget and preserve every result it received while
+still missing one parallel tool result. Save the original authorized tool
+requests before dispatch and supply their IDs and names independently:
+
+```python
+expected_calls = [
+    {"call_id": "call-1", "tool": "lookup"},
+    {"call_id": "call-2", "tool": "lookup"},
+]
+payload = project_batch_payload(calls, policies, expected_calls=expected_calls,
+                                max_bytes=128)
+```
+
+Missing, extra, duplicate or tool-name-mismatched results refuse the whole
+batch **before** raw JSON decoding or field projection. Completion order
+may differ from request order; output preserves the supplied result order.
+An empty expected list is invalid for a nonempty result batch. The same
+keyword works for `project_responses_payload` and `project_bedrock_payload`;
+it is mandatory for `project_anthropic_payload`. Omitting it (or passing
+`None` for the first three) preserves the earlier behavior, which validates
+only the supplied results and cannot detect missing originally requested
+calls. Do not derive the expected scope from completed results. This is
+exact ID/name correlation, not call authentication or argument validation.
+The application still owns authorization, dispatch, origin-turn identity
+and refusal handling.
+
 ## Measure two real-sized fixture results
 
 From the latest development checkout (switch to main from a clean pinned

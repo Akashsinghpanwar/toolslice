@@ -2,6 +2,8 @@
 
 ## Unreleased (0.3.0.dev0)
 
+- Optional originating-call scope for generic, Responses and Bedrock batch adapters, sharing strict Claude ID/name coverage preflight; offline SDK demos refuse missing/mismatched results before client construction.
+
 - Claude Messages parallel client-tool adapter checks complete expected call identity and aggregate message budget, with actual offline Anthropic SDK serialization tests.
 
 - Strict string enums and supported string enum/const JSON Schema import, immutable domain enforcement, bidirectional compatibility and actual Pydantic enum/literal consumer tests.

@@ -137,3 +137,14 @@ class OpenAIResponsesDemoTests(unittest.TestCase):
             with self.assertRaisesRegex(ContractError,"duplicate JSON key"):
                 offline_batch_request(bad,policies)
             client.assert_not_called()
+
+    def test_incomplete_or_mismatched_origin_never_constructs_sdk(self):
+        from examples.openai_batch_demo import offline_batch_request
+        from examples.batch_demo import fixture
+        calls, policies = fixture()
+        with patch("examples.openai_responses_demo.OpenAI") as client:
+            for invalid in (calls[:1], [calls[0], dict(calls[1], call_id="unexpected")],
+                            [calls[0], dict(calls[1], tool=calls[0]["tool"])]):
+                with self.assertRaises(ContractError):
+                    offline_batch_request(invalid, policies)
+            client.assert_not_called()
