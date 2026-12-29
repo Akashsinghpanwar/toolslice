@@ -116,7 +116,7 @@ inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 | --- | --- |
 | [Copyable CI contract starter](examples/ci_starter/README.md) | Gate policy changes, exact output fidelity and complete parallel calls |
 | [Raw JSON boundary](examples/RAW_JSON.md) | Reject ambiguous duplicate keys before parsing |
-| [Batch projection](examples/BATCH.md) | One aggregate byte/token budget across tools |
+| [Batch projection](examples/BATCH.md) | One aggregate byte/token budget across tools; [CLI](examples/BATCH.md#complete-batches-from-the-command-line-development) (development) |
 | [MCP stdio](GUIDE.md#try-a-real-local-mcp-tool) | Real SDK, derived output schema, explicit failures |
 | [LangChain MCP](examples/LANGCHAIN_MCP.md) | Separate model-visible text from the application artifact |
 | [OpenAI Responses](examples/OPENAI_RESPONSES.md) | Actual SDK serialization via mock transport, no paid calls |

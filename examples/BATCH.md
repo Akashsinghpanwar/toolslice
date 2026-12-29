@@ -148,3 +148,40 @@ Tests compare the two frozen fixtures' raw, parsed and mixed representations
 byte-for-byte, and the actual offline Responses SDK test verifies that a
 second malformed result or one-byte-too-small aggregate cap prevents the
 client from being constructed.
+
+## Complete batches from the command line (development)
+
+For shell scripts and CI, the current development CLI uses the same four
+SDK adapters without Python glue. The scope file is **required** for every
+format, and must be recorded independently before executing the tools.
+This command is not included in the released v0.3.0 wheel.
+
+From a reviewed development checkout, install with `python -m pip install .`.
+Create these three local JSON files (synthetic example):
+
+```sh
+printf '%s' '[{"call_id":"call-1","tool":"lookup"},{"call_id":"call-2","tool":"lookup"}]' > scope.json
+printf '%s' '{"lookup":{"type":"object","fields":{"id":{"type":"integer"}}}}' > registry.json
+printf '%s' '[{"call_id":"call-2","tool":"lookup","source":{"id":8}},{"call_id":"call-1","tool":"lookup","source":{"id":7}}]' > calls.json
+
+toolslice calls.json registry.json --batch-format generic --expected-calls scope.json --max-bytes 111
+# [{"call_id":"call-2","tool":"lookup","output":{"id":8}},{"call_id":"call-1","tool":"lookup","output":{"id":7}}]
+toolslice calls.json registry.json --batch-format generic --expected-calls scope.json --max-bytes 110
+# exit 1; stdout is empty
+```
+
+Choose `generic`, `responses`, `bedrock`, or `anthropic` to emit the
+respective complete JSON envelope. Each has a different serialized cost;
+set a suitable budget for the actual format, not the 111-byte generic
+example. The CLI writes one terminating newline after the budgeted JSON
+document, excluded from the byte/token limit. Use `--encoding o200k_base
+--max-tokens N` with the optional local tokenizer if required.
+
+Exactly one input may be stdin (`-`); each file or stdin input has the
+CLI's fixed 10 MB read cap. Nested `source_json` text is also checked by
+the SDK raw-input budget and strict JSON decoder. Exit 0 means a complete
+payload; exit 1 means over budget; exit 2 means invalid contract, scope,
+input or arguments. On refusal, stdout is empty. Batch mode does not support
+`--report`. This does not execute tools, authenticate call IDs, or estimate
+provider billing. Never derive scope from completed results or fall back
+to raw payload when the command fails.

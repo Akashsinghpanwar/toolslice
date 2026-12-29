@@ -25,6 +25,7 @@ jobs:
       - run: python -m pip install tiktoken==0.14.0
       - run: python -m unittest discover -s tests -p test_tokens.py -v
       - run: python -m unittest discover -s tests -p test_batch.py -v
+      - run: python -m unittest discover -s tests -p test_batch_cli.py -v
   package-and-mcp-demo:
     runs-on: ubuntu-latest
     steps:
@@ -46,6 +47,14 @@ jobs:
           test ! -s rejected.txt
           toolslice "$GITHUB_WORKSPACE/examples/issues.json" "$GITHUB_WORKSPACE/examples/policy.json" --report
           python -c 'import toolslice; from importlib.metadata import version; assert toolslice.__version__ == version("toolslice")'
+          printf '%s' '[{"call_id":"call-1","tool":"lookup"},{"call_id":"call-2","tool":"lookup"}]' > scope.json
+          printf '%s' '{"lookup":{"type":"object","fields":{"id":{"type":"integer"}}}}' > registry.json
+          printf '%s' '[{"call_id":"call-2","tool":"lookup","source":{"id":8}},{"call_id":"call-1","tool":"lookup","source":{"id":7}}]' > calls.json
+          toolslice calls.json registry.json --batch-format generic --expected-calls scope.json --max-bytes 111 > batch.json
+          python -c 'import json; assert json.load(open("batch.json"))==[{"call_id":"call-2","tool":"lookup","output":{"id":8}},{"call_id":"call-1","tool":"lookup","output":{"id":7}}]'
+          rc=0; toolslice calls.json registry.json --batch-format generic --expected-calls scope.json --max-bytes 110 > batch-refused.json || rc=$?
+          test "$rc" -eq 1
+          test ! -s batch-refused.json
       - run: python -m pip install mcp==1.29.0
       - run: python -m unittest discover -s tests -p test_mcp_demo.py -v
   playground:

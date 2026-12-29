@@ -8,6 +8,15 @@ from .raw import DEFAULT_MAX_INPUT_BYTES, _decode_json
 from .schema import output_schema, policy_from_schema
 from .compatibility import compare_policies
 from .demo import demo
+from .batch import (project_batch_payload, project_responses_payload,
+                    project_bedrock_payload, project_anthropic_payload)
+
+_BATCH_FORMATS = {
+    "generic": project_batch_payload,
+    "responses": project_responses_payload,
+    "bedrock": project_bedrock_payload,
+    "anthropic": project_anthropic_payload,
+}
 
 
 def _load(path):
@@ -26,6 +35,9 @@ def main(argv=None):
     mode.add_argument("--schema", action="store_true", help="emit the policy's derived output JSON Schema")
     mode.add_argument("--policy-from-schema", action="store_true", help="import a supported closed output JSON Schema")
     mode.add_argument("--compare", action="store_true", help="compare old/new projected-output contracts")
+    mode.add_argument("--batch-format", choices=tuple(_BATCH_FORMATS),
+                      help="project a complete batch into the selected JSON envelope")
+    parser.add_argument("--expected-calls", help="independent original call ID/name JSON file; required for batch mode")
     parser.add_argument("--max-bytes", type=int)
     parser.add_argument("--encoding", help="optional tiktoken encoding name")
     parser.add_argument("--max-tokens", type=int, help="hard literal JSON token budget; requires --encoding")
@@ -42,8 +54,13 @@ def main(argv=None):
         parser.error("--compare takes two policies and no projection options")
     if not args.schema and not args.policy_from_schema and not args.demo and args.policy is None:
         parser.error("a policy file is required")
-    if args.source == args.policy == "-":
-        parser.error("source and policy cannot both use stdin")
+    if args.batch_format:
+        if args.expected_calls is None or args.report:
+            parser.error("batch mode requires --expected-calls and does not support --report")
+    elif args.expected_calls is not None:
+        parser.error("--expected-calls requires --batch-format")
+    if (args.source, args.policy, args.expected_calls).count("-") > 1:
+        parser.error("only one input can use stdin")
     try:
         if args.demo:
             print(demo(max_bytes=args.max_bytes, encoding=args.encoding, max_tokens=args.max_tokens))
@@ -61,7 +78,15 @@ def main(argv=None):
         source, policy = _load(args.source), _load(args.policy)
         options = {"max_bytes": args.max_bytes, "encoding": args.encoding,
                    "max_tokens": args.max_tokens}
-        if args.report:
+        if args.batch_format:
+            expected = _load(args.expected_calls)
+            # Do not let a JSON null disable the optional SDK coverage check.
+            if type(expected) is not list or not expected:
+                raise ContractError("expected calls must be a nonempty JSON array")
+            payload = _BATCH_FORMATS[args.batch_format](
+                source, policy, expected_calls=expected, **options)
+            sys.stdout.buffer.write(payload + b"\n")
+        elif args.report:
             result = project(source, policy, **options)
             sys.stdout.buffer.write(encode(result.value) + b"\n")
             print(json.dumps(result.report()), file=sys.stderr)
