@@ -135,9 +135,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git@v0.2.0'
+      - run: python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.2.0/toolslice-0.2.0-py3-none-any.whl#sha256=cd49d6e3b4e68e54b77bddd71dcc251d72127deb3065bc3eabb13f3b07cdc3ae'
       - working-directory: ${{ runner.temp }}
         run: |
+          python - <<'PYTEST'
+          import os, re, subprocess, sys
+          from pathlib import Path
+          from importlib.metadata import version
+          from toolslice import __version__
+          assert version("toolslice") == __version__ == "0.2.0"
+          readme = (Path(os.environ["GITHUB_WORKSPACE"]) / "README.md").read_text()
+          snippet = re.search(r"<!-- released-api-example:start -->\s*```python\n(.*?)\n```", readme, re.S).group(1)
+          assert subprocess.check_output([sys.executable, "-c", snippet], text=True) == "{'issues': [{'id': 42, 'status': 'open'}, {'id': 17, 'status': 'closed'}]}\n"
+          demo = subprocess.run(["toolslice", "--demo", "--max-bytes", "1091"], capture_output=True, check=True)
+          assert b"33,522 bytes" in demo.stdout and b"1,091 bytes" in demo.stdout and b"20/20" in demo.stdout
+          refused = subprocess.run(["toolslice", "--demo", "--max-bytes", "1090"], capture_output=True)
+          assert refused.returncode == 1 and refused.stdout == b""
+          PYTEST
           cp -r "$GITHUB_WORKSPACE/examples/ci_starter" tool-contract
           cd tool-contract
           python -c 'from importlib.metadata import version; import toolslice; assert version("toolslice")==toolslice.__version__=="0.2.0"'

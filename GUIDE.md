@@ -51,10 +51,10 @@ and `python -m examples.build_playground`.
 
 ## Install
 
-**Early alpha (v0.2.0):** Python 3.10+. Install the exact GitHub tag:
+**Early alpha (v0.2.0):** Python 3.10+. Install the checksum-pinned published wheel (no Git required):
 
 ```sh
-python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git@v0.2.0'
+python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.2.0/toolslice-0.2.0-py3-none-any.whl#sha256=cd49d6e3b4e68e54b77bddd71dcc251d72127deb3065bc3eabb13f3b07cdc3ae'
 toolslice --help
 ```
 
@@ -76,11 +76,11 @@ environments for different versions.
 
 ## Try it in 30 seconds
 
-The latest development package includes a bundled offline demo. With Python
-and Git installed, use a fresh virtual environment:
+The v0.2.0 release includes a bundled offline demo. With Python
+installed, use a fresh virtual environment:
 
 ```sh
-python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git@v0.2.0'
+python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.2.0/toolslice-0.2.0-py3-none-any.whl#sha256=cd49d6e3b4e68e54b77bddd71dcc251d72127deb3065bc3eabb13f3b07cdc3ae'
 toolslice --demo
 toolslice --demo --max-bytes 1090
 # second command exits 1, no partial demo output

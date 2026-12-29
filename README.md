@@ -16,10 +16,11 @@ No model, API key, telemetry or mandatory runtime dependencies.
 
 ## Try it in 30 seconds
 
-Python 3.10+ and Git, in a fresh virtual environment:
+Python 3.10+, in a fresh virtual environment. The pinned wheel is the
+actual published release; pip verifies its SHA-256. No Git required:
 
 ```sh
-python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git@v0.2.0'
+python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.2.0/toolslice-0.2.0-py3-none-any.whl#sha256=cd49d6e3b4e68e54b77bddd71dcc251d72127deb3065bc3eabb13f3b07cdc3ae'
 toolslice --demo
 ```
 
@@ -41,20 +42,37 @@ predates this demo and newer integrations. Main now identifies itself as
 
 ## Use it in your agent
 
+For an issue-list tool, keep the fields the model needs while retaining the
+entire array and its original order. This example uses the same released wheel.
+
+<!-- released-api-example:start -->
 ```python
 from toolslice import project
 
 policy = {
     "type": "object",
     "fields": {
-        "id": {"type": "integer"},
-        "status": {"type": "string"},
+        "issues": {"type": "array", "items": {
+            "type": "object",
+            "fields": {
+                "id": {"type": "integer"},
+                "status": {"type": "string"},
+            },
+        }},
     },
 }
-raw = {"id": 42, "status": "open", "debug_metadata": "not needed"}
-result = project(raw, policy, max_bytes=500)
-assert result.value == {"id": 42, "status": "open"}
+raw = {"issues": [
+    {"id": 42, "status": "open", "debug_metadata": "not needed"},
+    {"id": 17, "status": "closed", "debug_metadata": "not needed"},
+]}
+result = project(raw, policy, max_bytes=100)
+assert result.value == {"issues": [
+    {"id": 42, "status": "open"},
+    {"id": 17, "status": "closed"},
+]}
+print(result.value)
 ```
+<!-- released-api-example:end -->
 
 - Select explicit fields and validate strict JSON types, including nested arrays.
 - Preserve row counts and order. Missing required fields or wrong types fail.
@@ -101,7 +119,7 @@ inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 | [OpenAI Responses](examples/OPENAI_RESPONSES.md) | Actual SDK serialization via mock transport, no paid calls |
 | [USGS tutorial](examples/usgs/tutorial.md) | Project a frozen real-world public dataset |
 | [Pydantic consumer (development)](examples/SCHEMA_IMPORT.md#real-nested-pydantic-consumer) | Import the actual nested consumer schema and validate emitted bytes |
-| [AsOf Guard + ToolSlice v0.2.0](https://github.com/Akashsinghpanwar/asof-guard/blob/c5b49938386147b385216e964b06f05c1f64de62/examples/cross_project/README.md) | 94.2% smaller illustrative JSON payloads, all 168 evidence checks pass |
+| [AsOf Guard + ToolSlice v0.2.0](https://github.com/Akashsinghpanwar/asof-guard/blob/bc8d948296c48624c2090570194f4b21a4aa84a5/examples/cross_project/README.md#try-both-released-packages-in-30-seconds) | 94.2% smaller illustrative JSON payloads, all 168 evidence checks pass |
 
 ## Learn more
 
