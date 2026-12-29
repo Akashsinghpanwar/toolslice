@@ -135,7 +135,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.2.0/toolslice-0.2.0-py3-none-any.whl#sha256=cd49d6e3b4e68e54b77bddd71dcc251d72127deb3065bc3eabb13f3b07cdc3ae'
+      - run: python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.3.0/toolslice-0.3.0-py3-none-any.whl#sha256=870f465f47e907097a715fd54aae01c19b27c6e8f98d7b42f6735eda48821339'
       - working-directory: ${{ runner.temp }}
         run: |
           python - <<'PYTEST'
@@ -143,10 +143,18 @@ jobs:
           from pathlib import Path
           from importlib.metadata import version
           from toolslice import __version__
-          assert version("toolslice") == __version__ == "0.2.0"
+          assert version("toolslice") == __version__ == "0.3.0"
           readme = (Path(os.environ["GITHUB_WORKSPACE"]) / "README.md").read_text()
           snippet = re.search(r"<!-- released-api-example:start -->\s*```python\n(.*?)\n```", readme, re.S).group(1)
           assert subprocess.check_output([sys.executable, "-c", snippet], text=True) == "{'issues': [{'id': 42, 'status': 'open'}, {'id': 17, 'status': 'closed'}]}\n"
+          assert 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.3.0/toolslice-0.3.0-py3-none-any.whl#sha256=870f465f47e907097a715fd54aae01c19b27c6e8f98d7b42f6735eda48821339' in readme
+          batch_doc = (Path(os.environ["GITHUB_WORKSPACE"]) / "examples/BATCH.md").read_text()
+          coverage = re.search(r"<!-- released-call-coverage:start -->\s*```python\n(.*?)\n```", batch_doc, re.S).group(1)
+          output = subprocess.check_output([sys.executable, "-c", coverage], text=True)
+          import json
+          lines = output.splitlines()
+          assert json.loads(lines[0]) == [{"call_id":"call-2","tool":"lookup","output":{"id":8}},{"call_id":"call-1","tool":"lookup","output":{"id":7}}]
+          assert lines[1:] == ["Refused incomplete batch"]
           demo = subprocess.run(["toolslice", "--demo", "--max-bytes", "1091"], capture_output=True, check=True)
           assert b"33,522 bytes" in demo.stdout and b"1,091 bytes" in demo.stdout and b"20/20" in demo.stdout
           refused = subprocess.run(["toolslice", "--demo", "--max-bytes", "1090"], capture_output=True)
@@ -154,7 +162,7 @@ jobs:
           PYTEST
           cp -r "$GITHUB_WORKSPACE/examples/ci_starter" tool-contract
           cd tool-contract
-          python -c 'from importlib.metadata import version; import toolslice; assert version("toolslice")==toolslice.__version__=="0.2.0"'
+          python -c 'from importlib.metadata import version; import toolslice; assert version("toolslice")==toolslice.__version__=="0.3.0"'
           toolslice --compare old-policy.json candidate-policy.json
           rc=0
           toolslice --compare old-policy.json bad-policy.json || rc=$?

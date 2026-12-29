@@ -1,6 +1,6 @@
 # Add a tool-output contract gate to your own repo
 
-ToolSlice v0.2.0 lets you test a proposed JSON projection before deploying
+ToolSlice v0.3.0 lets you test a proposed JSON projection before deploying
 it to agents. A consumer with a closed schema may reject a newly added
 optional field, while removing an old optional field may be safe in
 one direction. Compatibility alone cannot establish that a particular
@@ -8,16 +8,16 @@ payload retains the values or fields needed by your application.
 
 This copyable starter combines a conservative compatibility gate with an
 independent expected projection and hard-byte-budget checks. It uses the
-published v0.2.0 release, not moving main. No model, API key or external
+published v0.3.0 release, not moving main. The older [v0.2.0 starter](https://github.com/Akashsinghpanwar/toolslice/tree/v0.2.0/examples/ci_starter) is still available. No model, API key or external
 tool calls.
 
 ## Run locally
 
-Clone the project main to obtain this starter directory, copy it to your
+Download or copy this starter directory to your
 own project, and run the commands from the copied directory:
 
 ```sh
-python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git@v0.2.0'
+python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.3.0/toolslice-0.3.0-py3-none-any.whl#sha256=870f465f47e907097a715fd54aae01c19b27c6e8f98d7b42f6735eda48821339'
 toolslice --compare old-policy.json candidate-policy.json
 # Exit 0: existing consumer accepts every proposed output shape.
 toolslice --compare old-policy.json bad-policy.json

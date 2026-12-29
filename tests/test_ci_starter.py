@@ -32,6 +32,6 @@ class CIStarterTests(unittest.TestCase):
 
     def test_workflow_pins_release(self):
         workflow = (START / "workflow.yml").read_text()
-        self.assertIn("toolslice.git@v0.2.0", workflow)
+        self.assertIn("toolslice-0.3.0-py3-none-any.whl#sha256=870f465f47e907097a715fd54aae01c19b27c6e8f98d7b42f6735eda48821339", workflow)
         self.assertIn("toolslice --compare tool-contract/old-policy.json tool-contract/candidate-policy.json",workflow)
         self.assertIn("python tool-contract/verify_projection.py",workflow)

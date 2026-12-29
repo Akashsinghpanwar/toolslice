@@ -1,8 +1,10 @@
 # Release checklist
 
-Release tags are immutable. GitHub v0.2.0 is published at reviewed commit
-`7896c4eb95db864f6f0c49864d908351c966d1c9` with verified wheel, source
-and hashes. The v0.3.0 candidate identifies itself as `0.3.0`; publish only after verification. No PyPI upload. Never move an existing release tag.
+Release tags are immutable. GitHub v0.3.0 is published at reviewed commit
+`0fabd3bad0f8374abbb943ddb49b286b79a4008b`. Its wheel, source package and
+checksums were downloaded and verified after publication. Main identifies
+itself as the next development version. No PyPI upload. Never move an
+existing release tag.
 
 ## Local preflight (no upload)
 
@@ -25,7 +27,7 @@ Install the wheel in a **different** clean environment and run from outside
 the checkout (replace the absolute paths with those of your build):
 
 ```sh
-python -m pip install --no-deps /absolute/path/to/dist/toolslice-0.2.0-py3-none-any.whl
+python -m pip install --no-deps /absolute/path/to/dist/toolslice-0.3.0-py3-none-any.whl
 toolslice --help
 python -c 'import toolslice; from importlib.metadata import version; assert toolslice.__version__ == version("toolslice")'
 toolslice /absolute/path/to/examples/issues.json /absolute/path/to/examples/policy.json --report

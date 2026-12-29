@@ -2,7 +2,7 @@
 
 A tool-calling agent can receive several tool results in one turn. Applying
 a 2,000-token limit independently does not enforce 2,000 tokens across
-all results. ToolSlice's latest development checkout can contract the
+all results. ToolSlice v0.3.0 can contract the
 complete batch as a single literal JSON envelope.
 
 ```python
@@ -30,20 +30,39 @@ the entire batch to fail. The default call cap is 100. No result or array
 row is silently removed. A successful return contains only the envelope;
 there is no automatic raw fallback.
 
-## Verify the original call scope (development)
+## Verify the original call scope
 
 A payload can fit its budget and preserve every result it received while
 still missing one parallel tool result. Save the original authorized tool
 requests before dispatch and supply their IDs and names independently:
 
+<!-- released-call-coverage:start -->
 ```python
+from toolslice import ContractError, project_batch_payload
+
+# Recorded from the original authorized requests, before execution.
 expected_calls = [
     {"call_id": "call-1", "tool": "lookup"},
     {"call_id": "call-2", "tool": "lookup"},
 ]
+# Completed results may arrive in either order.
+calls = [
+    {"call_id": "call-2", "tool": "lookup", "source": {"id": 8, "debug": "internal"}},
+    {"call_id": "call-1", "tool": "lookup", "source": {"id": 7, "debug": "internal"}},
+]
+policies = {"lookup": {"type": "object", "fields": {"id": {"type": "integer"}}}}
 payload = project_batch_payload(calls, policies, expected_calls=expected_calls,
                                 max_bytes=128)
+print(payload.decode())
+try:
+    project_batch_payload(calls[:1], policies, expected_calls=expected_calls,
+                          max_bytes=128)
+except ContractError:
+    print("Refused incomplete batch")
+else:
+    raise AssertionError("Missing result was not detected")
 ```
+<!-- released-call-coverage:end -->
 
 Missing, extra, duplicate or tool-name-mismatched results refuse the whole
 batch **before** raw JSON decoding or field projection. Completion order

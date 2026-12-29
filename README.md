@@ -7,7 +7,7 @@ into a developer-defined, typed contract. Keep every array row, enforce hard
 output limits, and fail closed instead of truncating or returning raw data.
 No model, API key, telemetry or mandatory runtime dependencies.
 
-[Download v0.2.0](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.2.0) · [Open in Colab](https://colab.research.google.com/github/Akashsinghpanwar/toolslice/blob/main/examples/quickstart.ipynb) · [Notebook source](examples/quickstart.ipynb) ·
+[Download v0.3.0](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.3.0) · [Open in Colab](https://colab.research.google.com/github/Akashsinghpanwar/toolslice/blob/main/examples/quickstart.ipynb) · [Notebook source](examples/quickstart.ipynb) ·
 [Quickstart](#try-it-in-30-seconds) · [Reference guide](GUIDE.md) ·
 [Interactive playground](#interactive-playground) · [Examples](#integrations) ·
 [Report a use case](https://github.com/Akashsinghpanwar/toolslice/issues/new/choose)
@@ -16,17 +16,14 @@ No model, API key, telemetry or mandatory runtime dependencies.
 
 ## Try it in 30 seconds
 
-The v0.3.0 snapshot adds originating-call coverage, new provider adapters,
-and stricter consumer schema import. Once the [v0.3.0 GitHub pre-release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.3.0)
-is published, download its wheel, verify the accompanying SHA-256 checksums,
-install in a fresh Python 3.10+ environment and run `toolslice --demo`.
-The v0.2.0 quickstart below remains pinned for reproducibility.
+v0.3.0 adds original-call coverage for parallel tool results, new provider
+adapters, and strict consumer schema import.
 
 Python 3.10+, in a fresh virtual environment. The pinned wheel is the
 actual published release; pip verifies its SHA-256. No Git required:
 
 ```sh
-python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.2.0/toolslice-0.2.0-py3-none-any.whl#sha256=cd49d6e3b4e68e54b77bddd71dcc251d72127deb3065bc3eabb13f3b07cdc3ae'
+python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.3.0/toolslice-0.3.0-py3-none-any.whl#sha256=870f465f47e907097a715fd54aae01c19b27c6e8f98d7b42f6735eda48821339'
 toolslice --demo
 ```
 
@@ -40,9 +37,9 @@ Issue rows retained:      20/20
 Try `toolslice --demo --max-bytes 1090`: exits 1 without emitting a partial
 result. No checkout or fixture file needed after installation.
 
-This uses the exact [v0.2.0 GitHub pre-release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.2.0).
+This uses the exact [v0.3.0 GitHub pre-release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.3.0).
 The [initial v0.1.0 alpha](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.1.0)
-predates this demo and newer integrations. This snapshot identifies itself as `0.3.0`; the v0.2.0 tag remains unchanged. No PyPI release.
+predates this demo and newer integrations. The v0.2.0 tag remains unchanged. No PyPI release.
 [Installation and release details](GUIDE.md#install).
 
 ## Use it in your agent
@@ -86,7 +83,7 @@ print(result.value)
   proposed output contracts before deployment.
 - Project raw JSON while rejecting duplicate keys anywhere in the input.
 - Budget multiple function outputs together, preserving their call IDs.
-- On development main, verify the [complete original call scope](examples/BATCH.md#verify-the-original-call-scope-development) before projection.
+- Verify the [complete original call scope](examples/BATCH.md#verify-the-original-call-scope) before projection.
 
 Keep the policy under application control. Authorize data access **before**
 projection; ToolSlice does not infer relevance, detect secrets, or guarantee
@@ -124,10 +121,10 @@ inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 | [LangChain MCP](examples/LANGCHAIN_MCP.md) | Separate model-visible text from the application artifact |
 | [OpenAI Responses](examples/OPENAI_RESPONSES.md) | Actual SDK serialization via mock transport, no paid calls |
 | [USGS tutorial](examples/usgs/tutorial.md) | Project a frozen real-world public dataset |
-| [Claude Messages (development)](examples/ANTHROPIC_MESSAGES.md) | Complete parallel client tool results, verified original call IDs |
-| [AWS Bedrock Converse (development)](examples/BEDROCK_CONVERSE.md) | Complete multi-tool JSON message, actual offline SDK serialization |
-| [Pydantic AI](examples/PYDANTIC_AI.md) (development) | Actual tool-return boundary, no provider calls |
-| [Pydantic consumer (development)](examples/SCHEMA_IMPORT.md#real-nested-pydantic-consumer) | Import the actual nested consumer schema and validate emitted bytes |
+| [Claude Messages](examples/ANTHROPIC_MESSAGES.md) | Complete parallel client tool results, verified original call IDs |
+| [AWS Bedrock Converse](examples/BEDROCK_CONVERSE.md) | Complete multi-tool JSON message, actual offline SDK serialization |
+| [Pydantic AI](examples/PYDANTIC_AI.md) | Actual tool-return boundary, no provider calls |
+| [Pydantic consumer](examples/SCHEMA_IMPORT.md#real-nested-pydantic-consumer) | Import the actual nested consumer schema and validate emitted bytes |
 | [AsOf Guard + ToolSlice v0.2.0](https://github.com/Akashsinghpanwar/asof-guard/blob/bc8d948296c48624c2090570194f4b21a4aa84a5/examples/cross_project/README.md#try-both-released-packages-in-30-seconds) | 94.2% smaller illustrative JSON payloads, all 168 evidence checks pass |
 
 ## Learn more
@@ -136,7 +133,7 @@ inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 
 - [Field projection walkthrough](docs/developer-article.md)
 - [Contract format](GUIDE.md#contract-format)
-- [Schema generation](GUIDE.md#generate-a-schema-for-your-tool-consumer) and [strict output-schema import (development)](examples/SCHEMA_IMPORT.md)
+- [Schema generation](GUIDE.md#generate-a-schema-for-your-tool-consumer) and [strict output-schema import](examples/SCHEMA_IMPORT.md)
 - [Compatibility gates in CI](GUIDE.md#detect-an-incompatible-output-contract-change-in-ci)
 - [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Release checklist](RELEASING.md)
 

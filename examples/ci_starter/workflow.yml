@@ -10,6 +10,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install 'git+https://github.com/Akashsinghpanwar/toolslice.git@v0.2.0'
+      - run: python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.3.0/toolslice-0.3.0-py3-none-any.whl#sha256=870f465f47e907097a715fd54aae01c19b27c6e8f98d7b42f6735eda48821339'
       - run: toolslice --compare tool-contract/old-policy.json tool-contract/candidate-policy.json
       - run: python tool-contract/verify_projection.py

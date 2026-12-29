@@ -26,7 +26,7 @@ cost or model accuracy.
 [Try the offline playground](#interactive-playground) ·
 [Read the field-projection walkthrough](docs/developer-article.md) ·
 [Read the practical USGS tutorial](examples/usgs/tutorial.md) ·
-[v0.2.0 GitHub pre-release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.2.0) ·
+[v0.3.0 GitHub pre-release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.3.0) ·
 [Report a use case or regression](https://github.com/Akashsinghpanwar/toolslice/issues/new/choose)
 
 ![Measured synthetic issue-list projection: 4,949 to 310 literal JSON tokens, all 20 rows preserved, refuse incomplete or oversize output.](docs/projection-flow.png)
@@ -51,36 +51,36 @@ and `python -m examples.build_playground`.
 
 ## Install
 
-**Early alpha (v0.2.0):** Python 3.10+. Install the checksum-pinned published wheel (no Git required):
+**Early alpha (v0.3.0):** Python 3.10+. Install the checksum-pinned published wheel (no Git required):
 
 ```sh
-python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.2.0/toolslice-0.2.0-py3-none-any.whl#sha256=cd49d6e3b4e68e54b77bddd71dcc251d72127deb3065bc3eabb13f3b07cdc3ae'
+python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.3.0/toolslice-0.3.0-py3-none-any.whl#sha256=870f465f47e907097a715fd54aae01c19b27c6e8f98d7b42f6735eda48821339'
 toolslice --help
 ```
 
-The [release page](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.2.0)
+The [release page](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.3.0)
 contains the distribution artifacts. No PyPI distribution is claimed.
 
 **Examples and integrations:** clone the tagged snapshot to reproduce all
-examples, including the raw JSON and multi-call APIs, notebook and measured
-comparison against the actual Shrinkfit SDK:
+examples, including the raw JSON and multi-call APIs, notebook, consumer schema import,
+provider adapters and measured comparison against the actual Shrinkfit SDK:
 
 ```sh
-git clone --branch v0.2.0 https://github.com/Akashsinghpanwar/toolslice.git
+git clone --branch v0.3.0 https://github.com/Akashsinghpanwar/toolslice.git
 cd toolslice
 python -m pip install -e .
 ```
 
-The original v0.1.0 alpha predates these later examples. Use separate virtual
+The [release CI](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52594496242) passed all 16 jobs. The original v0.1.0 alpha predates these examples. Use separate virtual
 environments for different versions.
 
 ## Try it in 30 seconds
 
-The v0.2.0 release includes a bundled offline demo. With Python
+The v0.3.0 release includes a bundled offline demo. With Python
 installed, use a fresh virtual environment:
 
 ```sh
-python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.2.0/toolslice-0.2.0-py3-none-any.whl#sha256=cd49d6e3b4e68e54b77bddd71dcc251d72127deb3065bc3eabb13f3b07cdc3ae'
+python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.3.0/toolslice-0.3.0-py3-none-any.whl#sha256=870f465f47e907097a715fd54aae01c19b27c6e8f98d7b42f6735eda48821339'
 toolslice --demo
 toolslice --demo --max-bytes 1090
 # second command exits 1, no partial demo output
@@ -88,7 +88,7 @@ toolslice --demo --max-bytes 1090
 
 No clone, fixture file, model or API key is needed to run the demo. It
 measures the synthetic source and projection, preserving all 20 issue rows.
-This pins the v0.2.0 early-alpha release, not the initial v0.1.0 release.
+This pins the v0.3.0 early-alpha release, not the initial v0.1.0 release.
 
 From the demo-capable checkout above, run:
 
