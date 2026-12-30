@@ -45,6 +45,26 @@ class BatchCliTests(unittest.TestCase):
                 refused = self.invoke(fmt, extra=["--max-bytes", str(len(expected)-1)])
                 self.assertEqual((refused.returncode, refused.stdout), (1,b""))
 
+    def test_report_all_formats_no_raw_data_and_same_payload(self):
+        for fmt, adapter in ADAPTERS.items():
+            with self.subTest(format=fmt):
+                expected = adapter(CALLS, POLICIES, expected_calls=EXPECTED)
+                cap = len(expected) + 10
+                good = self.invoke(fmt, extra=["--report", "--max-bytes", str(cap)])
+                self.assertEqual((good.returncode, good.stdout), (0, expected+b"\n"))
+                self.assertEqual(json.loads(good.stderr), {
+                    "format": fmt, "calls": 2, "output_bytes": len(expected),
+                    "max_bytes": cap, "remaining_bytes": 10})
+                self.assertNotIn(b"discard", good.stderr)
+                no_cap = self.invoke(fmt, extra=["--report"])
+                self.assertEqual(json.loads(no_cap.stderr), {
+                    "format": fmt, "calls": 2, "output_bytes": len(expected)})
+                for calls, extra, rc in ((CALLS, ["--max-bytes", str(len(expected)-1)], 1),
+                    (CALLS[:1], [], 2), (CALLS, ["--max-tokens", "10"], 2)):
+                    refused = self.invoke(fmt, calls, extra=["--report", *extra])
+                    self.assertEqual((refused.returncode, refused.stdout), (rc, b""))
+                    self.assertNotIn(b'"output_bytes"', refused.stderr)
+
     def test_all_adapters_refuse_incomplete_duplicate_extra_wrong_and_ambiguous(self):
         cases = [CALLS[:1], CALLS + CALLS[:1],
                  [CALLS[0], {**CALLS[1], "call_id": "unexpected"}],
@@ -69,7 +89,6 @@ class BatchCliTests(unittest.TestCase):
             ["-",str(self.policy),"--batch-format","generic"],
             ["-",str(self.policy),"--expected-calls",str(self.scope)],
             ["-",str(self.policy),"--batch-format","generic","--expected-calls","-"],
-            ["-",str(self.policy),"--batch-format","generic","--expected-calls",str(self.scope),"--report"],
             ["--demo","--expected-calls",str(self.scope)],
         ):
             r=subprocess.run([sys.executable,"-m","toolslice",*args],input=b"{}",cwd=ROOT,capture_output=True)
@@ -95,3 +114,16 @@ class BatchCliTests(unittest.TestCase):
             self.assertEqual((good.returncode,good.stdout),(0,expected+b"\n"),good.stderr)
             bad = self.invoke(fmt, extra=["--encoding","o200k_base","--max-tokens",str(cap-1)])
             self.assertEqual((bad.returncode,bad.stdout),(1,b""))
+            report = self.invoke(fmt, extra=["--report", "--encoding", "o200k_base",
+                                             "--max-tokens", str(cap)])
+            self.assertEqual((report.returncode,report.stdout),(0,expected+b"\n"))
+            self.assertEqual(json.loads(report.stderr), {
+                "format":fmt,"calls":2,"output_bytes":len(expected),
+                "encoding":"o200k_base","output_tokens":cap,
+                "max_tokens":cap,"remaining_tokens":0})
+            refused = self.invoke(fmt, extra=["--report","--encoding","o200k_base",
+                                              "--max-tokens",str(cap-1)])
+            self.assertEqual((refused.returncode,refused.stdout),(1,b""))
+            self.assertNotIn(b'"output_tokens"',refused.stderr)
+            invalid = self.invoke(fmt, extra=["--report","--encoding","not-real"])
+            self.assertEqual((invalid.returncode,invalid.stdout),(2,b""))

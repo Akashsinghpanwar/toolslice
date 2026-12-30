@@ -118,7 +118,7 @@ inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 | --- | --- |
 | [Copyable CI contract starter](examples/ci_starter/README.md) | Gate policy changes, exact output fidelity and complete parallel calls |
 | [Raw JSON boundary](examples/RAW_JSON.md) | Reject ambiguous duplicate keys before parsing |
-| [Batch projection](examples/BATCH.md) | One aggregate byte/token budget across tools; [CLI](examples/BATCH.md#complete-batches-from-the-command-line-development) (development) |
+| [Batch projection](examples/BATCH.md) | One aggregate byte/token budget across tools; [CLI](examples/BATCH.md#complete-batches-from-the-command-line-development) and [redacted budget headroom](examples/BATCH.md#budget-headroom-without-logging-tool-data-development) (development) |
 | [MCP stdio](GUIDE.md#try-a-real-local-mcp-tool) | Real SDK, derived output schema, explicit failures |
 | [Client-side MCP projection](examples/MCP_CLIENT.md) | No server changes; strict single/batch projection, MCP SDK 1.29 and 2.4 (development) |
 | [Complete paginated results](examples/PAGINATION.md) | Check snapshot and cursor chain before one aggregate output budget |

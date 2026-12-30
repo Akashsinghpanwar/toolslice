@@ -3,7 +3,8 @@ import argparse
 import json
 from pathlib import Path
 import sys
-from .core import BudgetExceeded, ContractError, encode, project, project_payload
+from .core import (BudgetExceeded, ContractError, encode, project, project_payload,
+                   _validate_budget_options, _enforce_tokens)
 from .raw import DEFAULT_MAX_INPUT_BYTES, _decode_json
 from .schema import output_schema, policy_from_schema
 from .compatibility import compare_policies
@@ -28,6 +29,22 @@ def _load(path):
     return _decode_json(raw)
 
 
+def _batch_report(payload, format, calls, *, max_bytes, encoding, max_tokens):
+    # Only measure the emitted envelope. The input result-file envelope is
+    # not a comparable model message, so don't claim source savings here.
+    report = {"format": format, "calls": calls, "output_bytes": len(payload)}
+    if max_bytes is not None:
+        report.update(max_bytes=max_bytes, remaining_bytes=max_bytes - len(payload))
+    if encoding is not None:
+        from .tokenizer import count_output_tokens
+        tokens = count_output_tokens(payload, encoding)
+        _enforce_tokens(tokens, max_tokens)
+        report.update(encoding=encoding, output_tokens=tokens)
+        if max_tokens is not None:
+            report.update(max_tokens=max_tokens, remaining_tokens=max_tokens - tokens)
+    return report
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="toolslice")
     parser.add_argument("source", nargs="?", help="JSON source (or -); policy file in --schema mode; output schema in --policy-from-schema mode; old policy in --compare mode")
@@ -50,7 +67,7 @@ def main(argv=None):
     parser.add_argument("--max-bytes", type=int)
     parser.add_argument("--encoding", help="optional tiktoken encoding name")
     parser.add_argument("--max-tokens", type=int, help="hard literal JSON token budget; requires --encoding")
-    parser.add_argument("--report", action="store_true", help="write size report to stderr")
+    parser.add_argument("--report", action="store_true", help="write size report to stderr (batch: complete output envelope only)")
     args = parser.parse_args(argv)
     if args.demo:
         if args.source is not None or args.policy is not None or args.report:
@@ -72,8 +89,8 @@ def main(argv=None):
     if args.allow_tool_errors and args.batch_format not in ("anthropic", "bedrock"):
         parser.error("--allow-tool-errors requires anthropic or bedrock batch format")
     if args.batch_format:
-        if args.expected_calls is None or args.report:
-            parser.error("batch mode requires --expected-calls and does not support --report")
+        if args.expected_calls is None:
+            parser.error("batch mode requires --expected-calls")
     elif args.expected_calls is not None:
         parser.error("--expected-calls requires --batch-format")
     if (args.source, args.policy, args.expected_calls, args.mcp_batch_sources).count("-") > 1:
@@ -104,6 +121,12 @@ def main(argv=None):
             # Do not let a JSON null disable the optional SDK coverage check.
             if type(expected) is not list or not expected:
                 raise ContractError("expected calls must be a nonempty JSON array")
+            if args.report:
+                # Validate the original options before projection. The adapter
+                # enforces bytes; report mode counts/enforces tokens once on
+                # the exact returned envelope, before any stdout is written.
+                _validate_budget_options(**options)
+                options.update(encoding=None, max_tokens=None)
             if args.mcp_batch_sources is not None:
                 payload = project_mcp_batch_payload(
                     source, policy, sources=_load(args.mcp_batch_sources),
@@ -113,7 +136,14 @@ def main(argv=None):
                     options["allow_tool_errors"] = True
                 payload = _BATCH_FORMATS[args.batch_format](
                     source, policy, expected_calls=expected, **options)
-            sys.stdout.buffer.write(payload + b"\n")
+            if args.report:
+                report = _batch_report(payload, args.batch_format, len(expected),
+                                       max_bytes=args.max_bytes, encoding=args.encoding,
+                                       max_tokens=args.max_tokens)
+                sys.stdout.buffer.write(payload + b"\n")
+                print(json.dumps(report), file=sys.stderr)
+            else:
+                sys.stdout.buffer.write(payload + b"\n")
         elif args.mcp_source:
             sys.stdout.buffer.write(project_mcp_payload(source, policy, source=args.mcp_source, **options) + b"\n")
         elif args.report:

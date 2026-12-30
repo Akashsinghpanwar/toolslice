@@ -2,6 +2,8 @@
 
 ## 0.4.0.dev0 (unreleased)
 
+- CLI batch reports expose only exact output envelope bytes, optional literal token counts and budget headroom on stderr; all four adapters (including scoped MCP inputs) preserve fail-closed stdout.
+
 - Copyable snapshot-pagination example refuses missing, inconsistent and oversized page sequences before an atomic model-facing projection.
 
 - Release artifact content gate checks tracked fixture and runtime bytes, rejects unexpected files or mandatory dependency drift, and runs the standard test suite from the extracted sdist.

@@ -82,6 +82,11 @@ class ExplicitToolErrorsTests(unittest.TestCase):
                 result = subprocess.run(args+["--allow-tool-errors"],cwd=ROOT,capture_output=True)
                 payload = adapter(CALLS,POLICIES,expected_calls=SCOPE,allow_tool_errors=True)
                 self.assertEqual((result.returncode,result.stdout),(0,payload+b"\n"))
+                report = subprocess.run(args+["--allow-tool-errors","--report"],cwd=ROOT,capture_output=True)
+                self.assertEqual((report.returncode,report.stdout),(0,payload+b"\n"))
+                self.assertEqual(json.loads(report.stderr), {
+                    "format":fmt,"calls":2,"output_bytes":len(payload)})
+                self.assertNotIn(b"private-raw", report.stderr)
                 result = subprocess.run(args+["--allow-tool-errors","--max-bytes",str(len(payload)-1)],
                                         cwd=ROOT,capture_output=True)
                 self.assertEqual((result.returncode,result.stdout),(1,b""))

@@ -43,6 +43,20 @@ class MCPBatchCliTests(unittest.TestCase):
             refused = self.invoke(fmt, extra=["--max-bytes", str(len(expected)-1)])
             self.assertEqual((refused.returncode, refused.stdout), (1, b""))
 
+    def test_report_scoped_mcp_batches(self):
+        for fmt in ADAPTERS:
+            expected = project_mcp_batch_payload(CALLS, REGISTRY, sources=SOURCES,
+                                                 expected_calls=EXPECTED, format=fmt)
+            result = self.invoke(fmt, extra=["--report","--max-bytes",str(len(expected))])
+            self.assertEqual((result.returncode,result.stdout),(0,expected+b"\n"))
+            self.assertEqual(json.loads(result.stderr), {
+                "format":fmt,"calls":len(EXPECTED),"output_bytes":len(expected),
+                "max_bytes":len(expected),"remaining_bytes":0})
+            self.assertNotIn(b"PRIVATE",result.stderr)
+            refused = self.invoke(fmt, CALLS[:1], extra=["--report"])
+            self.assertEqual((refused.returncode,refused.stdout),(2,b""))
+            self.assertNotIn(b'"output_bytes"',refused.stderr)
+
     def test_all_formats_refuse_incomplete_and_invalid_results(self):
         bad = (CALLS[:1], CALLS+CALLS[:1],
                [CALLS[0], {**CALLS[1], "tool": "search"}],
@@ -70,8 +84,7 @@ class MCPBatchCliTests(unittest.TestCase):
         self.scope.write_text(json.dumps(EXPECTED))
         for args in ([sys.executable,"-m","toolslice","-",str(self.policy),"--mcp-batch-sources",str(self.sources)],
                      self.command("anthropic",["--allow-tool-errors"]),
-                     self.command("generic",["--mcp-batch-sources","-"]),
-                     self.command("generic",["--report"])):
+                     self.command("generic",["--mcp-batch-sources","-"])):
             result = subprocess.run(args,input=b"[]",cwd=ROOT,capture_output=True)
             self.assertEqual((result.returncode,result.stdout),(2,b""))
         self.sources.write_text('{"lookup":"structured","search":"text","search":"structured"}')
@@ -89,3 +102,12 @@ class MCPBatchCliTests(unittest.TestCase):
         self.assertEqual((good.returncode,good.stdout),(0,expected+b"\n"))
         bad = self.invoke("responses",extra=["--encoding","o200k_base","--max-tokens",str(cap-1)])
         self.assertEqual((bad.returncode,bad.stdout),(1,b""))
+        report = self.invoke("responses", extra=["--report","--encoding","o200k_base",
+                                                 "--max-tokens",str(cap)])
+        self.assertEqual((report.returncode,report.stdout),(0,expected+b"\n"))
+        self.assertEqual(json.loads(report.stderr)["output_tokens"],cap)
+        self.assertEqual(json.loads(report.stderr)["remaining_tokens"],0)
+        refused = self.invoke("responses", extra=["--report","--encoding","o200k_base",
+                                                  "--max-tokens",str(cap-1)])
+        self.assertEqual((refused.returncode,refused.stdout),(1,b""))
+        self.assertNotIn(b'"output_tokens"',refused.stderr)

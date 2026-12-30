@@ -229,10 +229,30 @@ Exactly one input may be stdin (`-`); each file or stdin input has the
 CLI's fixed 10 MB read cap. Nested `source_json` text is also checked by
 the SDK raw-input budget and strict JSON decoder. Exit 0 means a complete
 payload; exit 1 means over budget; exit 2 means invalid contract, scope,
-input or arguments. On refusal, stdout is empty. Batch mode does not support
-`--report`. This does not execute tools, authenticate call IDs, or estimate
-provider billing. Never derive scope from completed results or fall back
-to raw payload when the command fails.
+input or arguments. On refusal, stdout is empty. This does not execute
+tools, authenticate call IDs, or estimate provider billing. Never derive scope
+from completed results or fall back to raw payload when the command fails.
+
+### Budget headroom without logging tool data (development)
+
+Add `--report` to any batch format, including `--mcp-batch-sources`, to send
+a small JSON report to stderr. Stdout is unchanged, so a downstream consumer
+receives exactly the same complete JSON plus its terminating newline.
+
+```sh
+toolslice calls.json registry.json --batch-format generic --expected-calls scope.json --max-bytes 128 --report > projected.json 2> budget.json
+# budget.json: {"format": "generic", "calls": 2, "output_bytes": 111, "max_bytes": 128, "remaining_bytes": 17}
+```
+
+When `--encoding` is specified, the report also includes `output_tokens`
+and `encoding`; with `--max-tokens` it includes the token limit and
+remaining headroom. It measures the exact emitted compact envelope, not the
+input record structure, provider message framing, or API billing. There is
+no savings ratio because the incoming capture format and outgoing provider
+message are not the same structure. Counts include explicit terminal
+failures if enabled. The report contains no payload values or call IDs;
+review aggregate counts before sharing. Refusal emits no stdout and no
+success report (only the ordinary diagnostic to stderr).
 
 ## Explicit terminal tool failures (development)
 
