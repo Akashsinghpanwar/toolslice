@@ -15,6 +15,7 @@ python -m pip install build twine
 python -m unittest discover -s tests -v
 python -m build
 python -m twine check --strict dist/*
+python tests/verify_distribution.py dist/*.whl dist/*.tar.gz
 ```
 
 Check the GitHub CI matrix, including the optional tokenizer, MCP 1.x example,
@@ -35,8 +36,11 @@ toolslice /absolute/path/to/examples/issues.json /absolute/path/to/examples/poli
 
 With the optional tokenizer installed, independently repeat the USGS example
 and verify that the exact budget succeeds and one token less refuses output.
-Verify that the sdist contains the documentation, examples and tests, and can
-build the same version without the Git checkout.
+The content gate compares the wheel runtime and sdist tutorials, fixtures,
+code and tests byte-for-byte against tracked checkout files, refuses unexpected
+files, and checks the optional tokenizer metadata. CI replays the full standard
+test suite from the extracted sdist. This is a local preflight, not a guarantee
+of signed or reproducible builds; build only from a clean, reviewed checkout.
 
 ## Publishing (maintainer approval required)
 

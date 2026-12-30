@@ -37,6 +37,13 @@ jobs:
       - run: python -m pip install build twine
       - run: python -m build
       - run: python -m twine check --strict dist/*
+      - run: python tests/verify_distribution.py dist/*.whl dist/*.tar.gz
+      - name: Replay tests from extracted source distribution
+        run: |
+          mkdir "$RUNNER_TEMP/toolslice-sdist"
+          tar -xzf dist/*.tar.gz -C "$RUNNER_TEMP/toolslice-sdist"
+          cd "$RUNNER_TEMP"/toolslice-sdist/toolslice-*
+          python -m unittest discover -s tests -q
       - run: python -m pip install --no-deps dist/*.whl
       - working-directory: ${{ runner.temp }}
         run: |
