@@ -2,6 +2,8 @@
 
 ## 0.4.0.dev0 (unreleased)
 
+- Machine-readable size reports on stderr use UTF-8 like projected stdout, independent of host encodings. Windows installed-CLI smoke tests exercise Unicode paths, byte-faithful projections, batch reports and refusals.
+
 - CLI batch reports expose only exact output envelope bytes, optional literal token counts and budget headroom on stderr; all four adapters (including scoped MCP inputs) preserve fail-closed stdout.
 
 - Copyable snapshot-pagination example refuses missing, inconsistent and oversized page sequences before an atomic model-facing projection.

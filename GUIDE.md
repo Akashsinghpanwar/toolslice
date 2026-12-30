@@ -245,7 +245,9 @@ It returns the exact same compact UTF-8 bytes as `encode(project(raw, contract).
 validates even discarded fields, preserves all selected rows and enforces
 identical output bounds. It avoids serializing and tokenizing the entire original
 source just to compute savings. Use `project` if you need source sizes and
-reports. The CLI without `--report` uses the payload-only path; adding
+reports. In the development CLI, both projected JSON and machine-readable
+reports use UTF-8 independent of the host code page; use a byte-preserving
+redirect. The CLI without `--report` uses the payload-only path; adding
 `--report` preserves metrics and the same stdout. There is still no partial
 output or raw fallback, and the full source is already in application memory.
 This does not reduce the upstream API payload size or enforce provider billing.

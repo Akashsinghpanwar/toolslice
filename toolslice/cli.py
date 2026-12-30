@@ -29,6 +29,12 @@ def _load(path):
     return _decode_json(raw)
 
 
+def _emit_report(report):
+    # Match stdout's UTF-8 wire encoding for machine-readable diagnostics,
+    # regardless of the host's text-stream code page.
+    sys.stderr.buffer.write(json.dumps(report).encode("utf-8") + b"\n")
+
+
 def _batch_report(payload, format, calls, *, max_bytes, encoding, max_tokens):
     # Only measure the emitted envelope. The input result-file envelope is
     # not a comparable model message, so don't claim source savings here.
@@ -141,7 +147,7 @@ def main(argv=None):
                                        max_bytes=args.max_bytes, encoding=args.encoding,
                                        max_tokens=args.max_tokens)
                 sys.stdout.buffer.write(payload + b"\n")
-                print(json.dumps(report), file=sys.stderr)
+                _emit_report(report)
             else:
                 sys.stdout.buffer.write(payload + b"\n")
         elif args.mcp_source:
@@ -149,7 +155,7 @@ def main(argv=None):
         elif args.report:
             result = project(source, policy, **options)
             sys.stdout.buffer.write(encode(result.value) + b"\n")
-            print(json.dumps(result.report()), file=sys.stderr)
+            _emit_report(result.report())
         else:
             sys.stdout.buffer.write(project_payload(source, policy, **options) + b"\n")
         return 0

@@ -236,8 +236,10 @@ from completed results or fall back to raw payload when the command fails.
 ### Budget headroom without logging tool data (development)
 
 Add `--report` to any batch format, including `--mcp-batch-sources`, to send
-a small JSON report to stderr. Stdout is unchanged, so a downstream consumer
-receives exactly the same complete JSON plus its terminating newline.
+a small UTF-8 JSON report to stderr. Stdout is unchanged, so a downstream consumer
+receives exactly the same complete UTF-8 JSON plus its terminating newline.
+Capture both streams as bytes; some older shells transcode native-command
+redirection.
 
 ```sh
 toolslice calls.json registry.json --batch-format generic --expected-calls scope.json --max-bytes 128 --report > projected.json 2> budget.json
