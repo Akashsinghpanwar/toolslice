@@ -2,6 +2,8 @@
 
 ## 0.4.0.dev0 (unreleased)
 
+- Opt-in native Claude and supported Bedrock error blocks for explicitly failed calls with complete independent scope; fixed output text, no raw/error fallback, aggregate budgets and CLI support.
+
 - Independent client-call scope extraction from completed Responses, Claude Messages and Bedrock Converse turns via SDK and CLI; unsupported or ambiguous tool blocks refuse the entire scope.
 
 - Copyable CI starter verifies complete originating calls and exact independent wire bytes for generic JSON, Responses, Bedrock and Anthropic adapters using the released v0.3.0 wheel.

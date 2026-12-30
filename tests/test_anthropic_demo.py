@@ -52,3 +52,24 @@ class AnthropicDemoTests(unittest.TestCase):
             with self.assertRaises(ContractError):
                 run_demo([calls[0],dict(calls[1],source={})],policies)
             send.assert_not_called()
+
+    def test_actual_sdk_explicit_failed_call(self):
+        import json
+        from examples.anthropic_messages_demo import offline_send, assistant_turn
+        from examples.batch_demo import fixture_expected_calls
+        from toolslice import project_anthropic_payload
+        calls, policies = fixture()
+        expected = fixture_expected_calls()
+        mixed = [calls[0], {**expected[1], "failed": True}]
+        payload = project_anthropic_payload(mixed, policies, expected_calls=expected, allow_tool_errors=True)
+        tokens = count_output_tokens(payload, "o200k_base")
+        self.assertEqual(project_anthropic_payload(mixed, policies, expected_calls=expected,
+                                     allow_tool_errors=True, encoding="o200k_base",
+                                     max_tokens=tokens), payload)
+        with self.assertRaises(BudgetExceeded):
+            project_anthropic_payload(mixed, policies, expected_calls=expected, allow_tool_errors=True,
+                                     encoding="o200k_base", max_tokens=tokens-1)
+        with patch("socket.socket.connect", side_effect=AssertionError("network disabled")):
+            captured = offline_send(assistant_turn(), json.loads(payload))
+        self.assertEqual(captured["messages"][-1], json.loads(payload))
+        self.assertEqual(len(captured["messages"][-1]["content"]), 2)

@@ -8,6 +8,8 @@ from .core import (BudgetExceeded, CompiledPolicy, ContractError, compile_policy
                    _validate_json, _valid_text)
 from .raw import DEFAULT_MAX_INPUT_BYTES, _decode_json
 
+_FAILURE_TEXT = "Tool execution failed."
+
 
 def _identifier(value):
     if type(value) is not str or not value.strip() or value.strip() != value:
@@ -86,7 +88,8 @@ def project_bedrock_payload(calls: list[dict[str, Any]],
                             encoding: str | None = None,
                             max_tokens: int | None = None,
                             max_calls: int = 100,
-                            max_input_bytes: int = DEFAULT_MAX_INPUT_BYTES) -> bytes:
+                            max_input_bytes: int = DEFAULT_MAX_INPUT_BYTES,
+                            allow_tool_errors: bool = False) -> bytes:
     """Return one Bedrock Converse user message with all JSON tool results.
 
     The caller supplies already-authorized results linked to the same
@@ -98,16 +101,27 @@ def project_bedrock_payload(calls: list[dict[str, Any]],
     coverage; without it, only supplied results are checked.
     Decode with json.loads and append to the conversation. No network
     calls, tool execution, partial output or error/raw fallback.
+    Explicit application-marked failed=True records may be enabled with
+    allow_tool_errors=True and complete independent expected_calls. Only
+    use the resulting error status with models that support it (Amazon Nova
+    and Claude 3/4); no exception text or raw output is accepted.
     """
     _validate_budget_options(max_bytes, encoding, max_tokens)
+    _validate_error_mode(allow_tool_errors, expected_calls)
     projected = _project_calls(calls, policies, max_calls=max_calls,
                                max_input_bytes=max_input_bytes,
                                expected=_expected_registry(expected_calls, max_calls)
-                               if expected_calls is not None else None)
+                               if expected_calls is not None else None,
+                               allow_tool_errors=allow_tool_errors)
     blocks = []
     for row in projected:
         if not re.fullmatch(r"[a-zA-Z0-9_.:-]{1,64}", row["call_id"]):
             raise ContractError("invalid Bedrock tool-use ID")
+        if row.get("failed") is True:
+            blocks.append({"toolResult": {"toolUseId": row["call_id"],
+                                          "status": "error",
+                                          "content": [{"text": _FAILURE_TEXT}]}})
+            continue
         if type(row["output"]) not in (dict, list):
             raise ContractError("Bedrock JSON tool result must be an object or array")
         blocks.append({"toolResult": {"toolUseId": row["call_id"],
@@ -124,25 +138,37 @@ def project_anthropic_payload(calls: list[dict[str, Any]],
                               encoding: str | None = None,
                               max_tokens: int | None = None,
                               max_calls: int = 100,
-                              max_input_bytes: int = DEFAULT_MAX_INPUT_BYTES) -> bytes:
+                              max_input_bytes: int = DEFAULT_MAX_INPUT_BYTES,
+                              allow_tool_errors: bool = False) -> bytes:
     """Return one Claude Messages user turn with complete client tool results.
 
     expected_calls must be the original assistant turn's client tool-use
     IDs and names, not reconstructed from results. Each row contains exactly
     call_id and tool. Reject missing, extra, duplicate or mismatched results
-    before inspecting source content. This adapter handles successful
-    synchronous custom client tool calls only, not server tools, errors,
-    computer/browser toolsets or async continuations. The caller authorizes
+    before inspecting source content. This adapter handles synchronous custom
+    client tool calls only, not server tools, computer/browser toolsets or
+    async continuations. The caller authorizes
     calls/results and handles refusal separately. Budgets apply to the
     literal compact message, including escaped JSON text, not provider
     token usage or HTTP framing. No partial output or raw fallback.
+    With explicit allow_tool_errors=True, application-marked failed=True
+    records emit a fixed native error block, never an exception or raw data.
+    Invalid success records or budget violations still refuse the whole turn.
     """
     _validate_budget_options(max_bytes, encoding, max_tokens)
+    _validate_error_mode(allow_tool_errors, expected_calls)
     expected = _expected_registry(expected_calls, max_calls)
     projected = _project_calls(calls, policies, max_calls=max_calls,
-                               max_input_bytes=max_input_bytes, expected=expected)
-    items = [{"type": "tool_result", "tool_use_id": row["call_id"],
-              "content": encode(row["output"]).decode("utf-8")} for row in projected]
+                               max_input_bytes=max_input_bytes, expected=expected,
+                               allow_tool_errors=allow_tool_errors)
+    items = []
+    for row in projected:
+        item = {"type": "tool_result", "tool_use_id": row["call_id"]}
+        if row.get("failed") is True:
+            item.update(is_error=True, content=_FAILURE_TEXT)
+        else:
+            item["content"] = encode(row["output"]).decode("utf-8")
+        items.append(item)
     return _bounded_payload({"role": "user", "content": items},
                             max_bytes=max_bytes, encoding=encoding,
                             max_tokens=max_tokens)
@@ -164,7 +190,15 @@ def _expected_registry(expected_calls, max_calls):
     return expected
 
 
-def _project_calls(calls, policies, *, max_calls, max_input_bytes, expected=None):
+def _validate_error_mode(allow_tool_errors, expected_calls):
+    if type(allow_tool_errors) is not bool:
+        raise ContractError("allow_tool_errors must be boolean")
+    if allow_tool_errors and expected_calls is None:
+        raise ContractError("explicit tool errors require complete expected_calls")
+
+
+def _project_calls(calls, policies, *, max_calls, max_input_bytes, expected=None,
+                   allow_tool_errors=False):
     if type(max_input_bytes) is not int or max_input_bytes < 1:
         raise ContractError("max_input_bytes must be a positive integer")
     if type(max_calls) is not int or max_calls < 1:
@@ -177,10 +211,15 @@ def _project_calls(calls, policies, *, max_calls, max_input_bytes, expected=None
     # Preflight entire registry and envelope metadata before inspecting results.
     registry = {_identifier(name): compile_policy(policy) for name, policy in policies.items()}
     seen = set()
+    shapes = [{"call_id", "tool", "source"}, {"call_id", "tool", "source_json"}]
+    if allow_tool_errors:
+        shapes.append({"call_id", "tool", "failed"})
     for call in calls:
-        if (type(call) is not dict or set(call) not in
-                ({"call_id", "tool", "source"}, {"call_id", "tool", "source_json"})):
-            raise ContractError("call must contain exactly call_id, tool and one of source or source_json")
+        if type(call) is not dict or set(call) not in shapes:
+            raise ContractError("invalid tool result envelope" if allow_tool_errors else
+                                "call must contain exactly call_id, tool and one of source or source_json")
+        if "failed" in call and call["failed"] is not True:
+            raise ContractError("failed must be literal true")
         call_id, tool = _identifier(call["call_id"]), _identifier(call["tool"])
         if call_id in seen:
             raise ContractError("duplicate tool call ID")
@@ -215,6 +254,9 @@ def _project_calls(calls, policies, *, max_calls, max_input_bytes, expected=None
 
     projected = []
     for call in calls:
+        if "failed" in call:
+            projected.append({"call_id": call["call_id"], "tool": call["tool"], "failed": True})
+            continue
         source = (call["source"] if "source" in call else
                   _decode_json(wire_sources[call["call_id"]], max_input_bytes))
         _validate_json(source)

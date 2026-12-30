@@ -40,6 +40,8 @@ def main(argv=None):
                       help="project a complete batch into the selected JSON envelope")
     mode.add_argument("--scope-from", choices=("responses", "bedrock", "anthropic"),
                       help="extract originating client call IDs/names from a completed assistant turn")
+    parser.add_argument("--allow-tool-errors", action="store_true",
+                        help="allow explicit failed=true records for Claude or supported Bedrock models")
     parser.add_argument("--expected-calls", help="independent original call ID/name JSON file; required for batch mode")
     parser.add_argument("--max-bytes", type=int)
     parser.add_argument("--encoding", help="optional tiktoken encoding name")
@@ -57,6 +59,8 @@ def main(argv=None):
         parser.error("--compare takes two policies and no projection options")
     if not args.schema and not args.policy_from_schema and not args.scope_from and not args.demo and args.policy is None:
         parser.error("a policy file is required")
+    if args.allow_tool_errors and args.batch_format not in ("anthropic", "bedrock"):
+        parser.error("--allow-tool-errors requires anthropic or bedrock batch format")
     if args.batch_format:
         if args.expected_calls is None or args.report:
             parser.error("batch mode requires --expected-calls and does not support --report")
@@ -90,6 +94,8 @@ def main(argv=None):
             # Do not let a JSON null disable the optional SDK coverage check.
             if type(expected) is not list or not expected:
                 raise ContractError("expected calls must be a nonempty JSON array")
+            if args.allow_tool_errors:
+                options["allow_tool_errors"] = True
             payload = _BATCH_FORMATS[args.batch_format](
                 source, policy, expected_calls=expected, **options)
             sys.stdout.buffer.write(payload + b"\n")

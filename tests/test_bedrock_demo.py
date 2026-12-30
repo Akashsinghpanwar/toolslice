@@ -46,3 +46,24 @@ class BedrockDemoTests(unittest.TestCase):
             with self.assertRaises(ContractError):
                 run_demo([calls[0], dict(calls[1], call_id="unexpected")], policies)
             send.assert_not_called()
+
+    def test_actual_sdk_explicit_failed_call(self):
+        import json
+        from examples.bedrock_converse_demo import capture_request, fixture_assistant
+        from examples.batch_demo import fixture_expected_calls
+        from toolslice import project_bedrock_payload
+        calls, policies = fixture()
+        expected = fixture_expected_calls()
+        mixed = [calls[0], {**expected[1], "failed": True}]
+        payload = project_bedrock_payload(mixed, policies, expected_calls=expected, allow_tool_errors=True)
+        tokens = count_output_tokens(payload, "o200k_base")
+        self.assertEqual(project_bedrock_payload(mixed, policies, expected_calls=expected,
+                                     allow_tool_errors=True, encoding="o200k_base",
+                                     max_tokens=tokens), payload)
+        with self.assertRaises(BudgetExceeded):
+            project_bedrock_payload(mixed, policies, expected_calls=expected, allow_tool_errors=True,
+                                     encoding="o200k_base", max_tokens=tokens-1)
+        with patch("socket.socket.connect", side_effect=AssertionError("network disabled")):
+            captured = capture_request(fixture_assistant(), json.loads(payload))
+        self.assertEqual(captured["messages"][-1], json.loads(payload))
+        self.assertEqual(len(captured["messages"][-1]["content"]), 2)

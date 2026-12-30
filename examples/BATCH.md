@@ -233,3 +233,59 @@ input or arguments. On refusal, stdout is empty. Batch mode does not support
 `--report`. This does not execute tools, authenticate call IDs, or estimate
 provider billing. Never derive scope from completed results or fall back
 to raw payload when the command fails.
+
+## Explicit terminal tool failures (development)
+
+Sometimes a parallel tool turn completes with one tool failing, and the
+application wants to let the model handle the failure rather than abort the
+conversation. For Claude Messages and supported Bedrock Converse models
+only, the development adapters accept an **explicit application-selected**
+failure marker. The whole originating scope is still required.
+
+```python
+from toolslice import project_anthropic_payload
+
+scope = [{"call_id": "call-1", "tool": "lookup"},
+         {"call_id": "call-2", "tool": "lookup"}]
+policies = {"lookup": {"type": "object", "fields": {"id": {"type": "integer"}}}}
+calls = [
+    {**scope[0], "source": {"id": 7, "verbose": "not needed"}},
+    {**scope[1], "failed": True},
+]
+message = project_anthropic_payload(
+    calls, policies, expected_calls=scope, allow_tool_errors=True,
+)
+```
+
+In production, derive `scope` from the original assistant turn, not the
+results. Only mark a call failed after your application has independently
+observed a terminal execution failure and decided it is safe to disclose
+that fact. Do not treat projection errors or missing results as execution
+failures; they still refuse the entire message. The only accepted failure
+record contains `call_id`, `tool` and literal `failed: true`. No exception,
+stack trace, partially returned source or arbitrary failure message is
+accepted. Failed calls require a trusted registered tool policy, too.
+
+Successful records still use the same contracts, and all calls retain
+their IDs and order. Claude receives a native `is_error: true` block with
+fixed text; Bedrock receives a `status: "error"` result with the same fixed
+text. Bedrock's error status is supported by Amazon Nova and Claude 3/4
+models; callers must verify their chosen model supports it ([AWS API reference](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ToolResultBlock.html)).
+The error block is not a success-schema output. This option is deliberately
+not available for generic JSON or Responses payloads, where this library
+does not provide a separate native error marker.
+
+The entire provider message, including explicit errors, remains subject
+to its aggregate byte and token budgets. Missing, duplicate, mismatched,
+malformed or oversized batches still return nothing. No tools are executed
+or retried by ToolSlice.
+
+CLI equivalent (development checkout):
+
+```sh
+toolslice calls.json policies.json --batch-format anthropic \
+  --expected-calls scope.json --allow-tool-errors --max-bytes 500
+```
+
+The offline SDK tests verify native mixed-result serialization with sockets
+blocked. No live provider compatibility or model behaviour is claimed.
