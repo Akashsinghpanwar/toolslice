@@ -2,6 +2,8 @@
 
 ## 0.4.0.dev0 (unreleased)
 
+- Independent client-call scope extraction from completed Responses, Claude Messages and Bedrock Converse turns via SDK and CLI; unsupported or ambiguous tool blocks refuse the entire scope.
+
 - Copyable CI starter verifies complete originating calls and exact independent wire bytes for generic JSON, Responses, Bedrock and Anthropic adapters using the released v0.3.0 wheel.
 
 - Published v0.3.0 checksum-pinned no-Git quickstart, CI starter and independently verified origin-call scope example.

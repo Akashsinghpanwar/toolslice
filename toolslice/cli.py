@@ -8,6 +8,7 @@ from .raw import DEFAULT_MAX_INPUT_BYTES, _decode_json
 from .schema import output_schema, policy_from_schema
 from .compatibility import compare_policies
 from .demo import demo
+from .scope import expected_calls_from_turn
 from .batch import (project_batch_payload, project_responses_payload,
                     project_bedrock_payload, project_anthropic_payload)
 
@@ -37,6 +38,8 @@ def main(argv=None):
     mode.add_argument("--compare", action="store_true", help="compare old/new projected-output contracts")
     mode.add_argument("--batch-format", choices=tuple(_BATCH_FORMATS),
                       help="project a complete batch into the selected JSON envelope")
+    mode.add_argument("--scope-from", choices=("responses", "bedrock", "anthropic"),
+                      help="extract originating client call IDs/names from a completed assistant turn")
     parser.add_argument("--expected-calls", help="independent original call ID/name JSON file; required for batch mode")
     parser.add_argument("--max-bytes", type=int)
     parser.add_argument("--encoding", help="optional tiktoken encoding name")
@@ -48,11 +51,11 @@ def main(argv=None):
             parser.error("--demo takes no source or policy files or --report")
     elif args.source is None:
         parser.error("a source or policy file is required")
-    if (args.schema or args.policy_from_schema) and (args.policy is not None or args.max_bytes is not None or args.report or args.encoding is not None or args.max_tokens is not None):
-        parser.error("schema conversion takes one input file and no projection options")
+    if (args.schema or args.policy_from_schema or args.scope_from) and (args.policy is not None or args.max_bytes is not None or args.report or args.encoding is not None or args.max_tokens is not None):
+        parser.error("schema conversion or scope extraction takes one input file and no projection options")
     if args.compare and (args.max_bytes is not None or args.report or args.encoding is not None or args.max_tokens is not None):
         parser.error("--compare takes two policies and no projection options")
-    if not args.schema and not args.policy_from_schema and not args.demo and args.policy is None:
+    if not args.schema and not args.policy_from_schema and not args.scope_from and not args.demo and args.policy is None:
         parser.error("a policy file is required")
     if args.batch_format:
         if args.expected_calls is None or args.report:
@@ -70,6 +73,10 @@ def main(argv=None):
             return 0
         if args.policy_from_schema:
             sys.stdout.buffer.write(encode(policy_from_schema(_load(args.source))) + b"\n")
+            return 0
+        if args.scope_from:
+            scope = expected_calls_from_turn(_load(args.source), format=args.scope_from)
+            sys.stdout.buffer.write(encode(scope) + b"\n")
             return 0
         if args.compare:
             report = compare_policies(_load(args.source), _load(args.policy))

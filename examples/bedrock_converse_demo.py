@@ -6,7 +6,7 @@ import json
 import sys
 from unittest.mock import patch
 
-from toolslice import ContractError, encode, project_bedrock_payload
+from toolslice import expected_calls_from_turn, ContractError, encode, project_bedrock_payload
 from toolslice.tokenizer import count_output_tokens
 from .batch_demo import fixture, fixture_expected_calls
 
@@ -59,8 +59,8 @@ def run_demo(calls, policies, *, max_bytes=None, max_tokens=None):
     # The protected path is evaluated first. Never send even a partial
     # result or construct the raw comparator when a contract fails.
     assistant = fixture_assistant()
-    expected = [{"call_id": b["toolUse"]["toolUseId"], "tool": b["toolUse"]["name"]}
-                for b in assistant["content"]]
+    expected = expected_calls_from_turn({"output": {"message": assistant}, "stopReason": "tool_use"},
+                                        format="bedrock")
     payload = project_bedrock_payload(calls, policies, expected_calls=expected,
                                      max_bytes=max_bytes,
                                      encoding="o200k_base", max_tokens=max_tokens)

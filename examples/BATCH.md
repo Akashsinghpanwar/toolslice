@@ -77,6 +77,54 @@ exact ID/name correlation, not call authentication or argument validation.
 The application still owns authorization, dispatch, origin-turn identity
 and refusal handling.
 
+## Extract the scope from the original provider turn (development)
+
+Use the original completed response, *before* tool execution, rather than
+manually reconstructing IDs from results. The dependency-free SDK helper
+accepts the decoded provider JSON (or an SDK object's JSON-mode dump).
+
+```python
+from toolslice import expected_calls_from_turn
+
+# A synthetic completed Responses API turn; in production use the actual response.
+origin = {"status": "completed", "output": [
+    {"type": "function_call", "call_id": "call-1", "name": "lookup", "arguments": "{}"},
+    {"type": "function_call", "call_id": "call-2", "name": "lookup", "arguments": "{}"},
+]}
+scope = expected_calls_from_turn(origin, format="responses")
+assert scope == [{"call_id": "call-1", "tool": "lookup"},
+                 {"call_id": "call-2", "tool": "lookup"}]
+# Keep scope independent of the completed results, and pass expected_calls=scope.
+```
+
+For a completed Claude `Message`, deserialize it or use
+`message.model_dump(mode="json", exclude_none=True)` with `format="anthropic"`.
+For Bedrock use the complete decoded Converse `response` with
+`format="bedrock"`. The Responses adapter uses the call's `call_id`, *not*
+its separate output-item `id`. Supported text/reasoning blocks are ignored;
+unknown, server-side or ambiguous blocks, missing/duplicate IDs, incomplete
+or missing completion statuses and empty scopes refuse the whole turn.
+This deliberately supports only ordinary client tool calls with object inputs
+(Claude/Bedrock). See provider references: [Responses function calling](https://platform.openai.com/docs/guides/function-calling),
+[Claude tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls),
+and [Converse tool use](https://docs.aws.amazon.com/bedrock/latest/userguide/tool-use-client-side.html).
+
+To generate a scope file in a shell workflow (development command):
+
+```sh
+toolslice origin.json --scope-from responses > scope.json && \
+  toolslice calls.json registry.json --batch-format responses --expected-calls scope.json --max-bytes 1024
+```
+
+The scope command writes no stdout on invalid input and returns exit 2.
+Use a trusted, complete non-streaming turn (or fully assembled response)
+and validate tool arguments, authorization and dispatch separately. This
+helper does not authenticate the origin or execute anything. Do not pass
+partial streaming events or model output that has already been edited to
+remove tool calls. The three provider demos use the extractor against
+independent original-turn fixtures, and their real SDK continuation tests
+still assert exact output bytes and no transport on refusal. Not in v0.3.0.
+
 ## Measure two real-sized fixture results
 
 From the latest development checkout (switch to main from a clean pinned

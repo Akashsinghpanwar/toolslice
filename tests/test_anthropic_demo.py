@@ -17,6 +17,14 @@ class AnthropicDemoTests(unittest.TestCase):
     def setUpClass(cls):
         count_output_tokens(b"warm","o200k_base")
 
+    def test_actual_sdk_tool_use_scope_dump(self):
+        from anthropic.types import ToolUseBlock
+        from toolslice import expected_calls_from_turn
+        call=ToolUseBlock(type="tool_use",id="toolu_origin",name="list_issues",input={})
+        origin={"role":"assistant","stop_reason":"tool_use","content":[call.model_dump(mode="json",exclude_none=True)]}
+        self.assertEqual(expected_calls_from_turn(origin,format="anthropic"),
+                         [{"call_id":"toolu_origin","tool":"list_issues"}])
+
     def test_actual_sdk_all_calls_and_exact_rows(self):
         calls,policies=fixture()
         with patch("socket.socket.connect",side_effect=AssertionError("network disabled")):

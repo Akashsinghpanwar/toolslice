@@ -47,7 +47,13 @@ jobs:
           test ! -s rejected.txt
           toolslice "$GITHUB_WORKSPACE/examples/issues.json" "$GITHUB_WORKSPACE/examples/policy.json" --report
           python -c 'import toolslice; from importlib.metadata import version; assert toolslice.__version__ == version("toolslice")'
-          printf '%s' '[{"call_id":"call-1","tool":"lookup"},{"call_id":"call-2","tool":"lookup"}]' > scope.json
+          printf '%s' '{"status":"completed","output":[{"type":"function_call","id":"item-1","call_id":"call-1","name":"lookup","arguments":"{}"},{"type":"function_call","id":"item-2","call_id":"call-2","name":"lookup","arguments":"{}"}]}' > origin.json
+          toolslice origin.json --scope-from responses > scope.json
+          python -c 'import json; assert json.load(open("scope.json"))==[{"call_id":"call-1","tool":"lookup"},{"call_id":"call-2","tool":"lookup"}]'
+          printf '%s' '{"status":"completed","output":[{"type":"web_search_call"}]}' > unsupported.json
+          rc=0; toolslice unsupported.json --scope-from responses > scope-refused.json || rc=$?
+          test "$rc" -eq 2
+          test ! -s scope-refused.json
           printf '%s' '{"lookup":{"type":"object","fields":{"id":{"type":"integer"}}}}' > registry.json
           printf '%s' '[{"call_id":"call-2","tool":"lookup","source":{"id":8}},{"call_id":"call-1","tool":"lookup","source":{"id":7}}]' > calls.json
           toolslice calls.json registry.json --batch-format generic --expected-calls scope.json --max-bytes 111 > batch.json

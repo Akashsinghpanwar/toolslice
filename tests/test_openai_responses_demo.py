@@ -14,6 +14,15 @@ except PackageNotFoundError:
 
 @unittest.skipUnless(SDK_SUPPORTED, "optional demo requires openai==3.76.1 and tiktoken==0.14.0")
 class OpenAIResponsesDemoTests(unittest.TestCase):
+    def test_actual_sdk_function_call_scope_dump(self):
+        from openai.types.responses import ResponseFunctionToolCall
+        from toolslice import expected_calls_from_turn
+        call = ResponseFunctionToolCall(type="function_call", id="fc_item", call_id="call_origin",
+                                        name="list_issues", arguments="{}", status="completed")
+        origin = {"status": "completed", "output": [call.model_dump(mode="json", exclude_none=True)]}
+        self.assertEqual(expected_calls_from_turn(origin, format="responses"),
+                         [{"call_id":"call_origin", "tool":"list_issues"}])
+
     def test_real_sdk_serializes_only_projection(self):
         from examples.openai_responses_demo import load_fixture, offline_request
         raw, policy = load_fixture()

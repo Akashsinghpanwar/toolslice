@@ -5,7 +5,7 @@ import argparse
 import json
 import sys
 
-from toolslice import ContractError, encode, project_anthropic_payload
+from toolslice import expected_calls_from_turn, ContractError, encode, project_anthropic_payload
 from toolslice.tokenizer import count_output_tokens
 from .batch_demo import fixture
 
@@ -45,7 +45,7 @@ def offline_send(turn, message):
 
 def run_demo(calls,policies,*,max_bytes=None,max_tokens=None):
     turn=assistant_turn()
-    expected=[{"call_id":block["id"],"tool":block["name"]} for block in turn["content"]]
+    expected=expected_calls_from_turn({**turn,"stop_reason":"tool_use"},format="anthropic")
     payload=project_anthropic_payload(calls,policies,expected_calls=expected,max_bytes=max_bytes,
                                      encoding="o200k_base",max_tokens=max_tokens)
     # Refusal stops before SDK construction; never construct raw comparator
