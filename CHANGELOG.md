@@ -2,6 +2,8 @@
 
 ## 0.4.0.dev0 (unreleased)
 
+- Client-side MCP JSON projection for existing servers: explicit structured/text representation, refuse errors/task handles/mixed text, exact budgets, CLI and real local stdio example.
+
 - Opt-in native Claude and supported Bedrock error blocks for explicitly failed calls with complete independent scope; fixed output text, no raw/error fallback, aggregate budgets and CLI support.
 
 - Independent client-call scope extraction from completed Responses, Claude Messages and Bedrock Converse turns via SDK and CLI; unsupported or ambiguous tool blocks refuse the entire scope.

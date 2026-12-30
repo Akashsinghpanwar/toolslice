@@ -9,6 +9,7 @@ from .schema import output_schema, policy_from_schema
 from .compatibility import compare_policies
 from .demo import demo
 from .scope import expected_calls_from_turn
+from .mcp import project_mcp_payload
 from .batch import (project_batch_payload, project_responses_payload,
                     project_bedrock_payload, project_anthropic_payload)
 
@@ -38,6 +39,8 @@ def main(argv=None):
     mode.add_argument("--compare", action="store_true", help="compare old/new projected-output contracts")
     mode.add_argument("--batch-format", choices=tuple(_BATCH_FORMATS),
                       help="project a complete batch into the selected JSON envelope")
+    mode.add_argument("--mcp-source", choices=("structured", "text"),
+                      help="project selected JSON representation of a decoded MCP result")
     mode.add_argument("--scope-from", choices=("responses", "bedrock", "anthropic"),
                       help="extract originating client call IDs/names from a completed assistant turn")
     parser.add_argument("--allow-tool-errors", action="store_true",
@@ -59,6 +62,8 @@ def main(argv=None):
         parser.error("--compare takes two policies and no projection options")
     if not args.schema and not args.policy_from_schema and not args.scope_from and not args.demo and args.policy is None:
         parser.error("a policy file is required")
+    if args.mcp_source and args.report:
+        parser.error("--mcp-source does not support --report")
     if args.allow_tool_errors and args.batch_format not in ("anthropic", "bedrock"):
         parser.error("--allow-tool-errors requires anthropic or bedrock batch format")
     if args.batch_format:
@@ -99,6 +104,8 @@ def main(argv=None):
             payload = _BATCH_FORMATS[args.batch_format](
                 source, policy, expected_calls=expected, **options)
             sys.stdout.buffer.write(payload + b"\n")
+        elif args.mcp_source:
+            sys.stdout.buffer.write(project_mcp_payload(source, policy, source=args.mcp_source, **options) + b"\n")
         elif args.report:
             result = project(source, policy, **options)
             sys.stdout.buffer.write(encode(result.value) + b"\n")
