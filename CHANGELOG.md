@@ -2,6 +2,8 @@
 
 ## 0.4.0.dev0 (unreleased)
 
+- Archived MCP batch results can be replayed through the CLI with independently captured call scope, a trusted per-tool source map and exact four-format continuation budgets; incomplete results fail without output.
+
 - Real MCP 2.4.1 modern protocol stdio fixture, exact four-provider continuation tests, and fail-closed actual input-required or execution-error results without raw fallback.
 
 - Complete multi-call MCP client projection across generic JSON, Responses, Claude Messages and Bedrock: independent originating scope, trusted per-tool sources, aggregate input and output budgets, real stdio integration tests.

@@ -9,7 +9,7 @@ from .schema import output_schema, policy_from_schema
 from .compatibility import compare_policies
 from .demo import demo
 from .scope import expected_calls_from_turn
-from .mcp import project_mcp_payload
+from .mcp import project_mcp_payload, project_mcp_batch_payload
 from .batch import (project_batch_payload, project_responses_payload,
                     project_bedrock_payload, project_anthropic_payload)
 
@@ -46,6 +46,7 @@ def main(argv=None):
     parser.add_argument("--allow-tool-errors", action="store_true",
                         help="allow explicit failed=true records for Claude or supported Bedrock models")
     parser.add_argument("--expected-calls", help="independent original call ID/name JSON file; required for batch mode")
+    parser.add_argument("--mcp-batch-sources", help="trusted per-tool structured/text JSON map; requires --batch-format")
     parser.add_argument("--max-bytes", type=int)
     parser.add_argument("--encoding", help="optional tiktoken encoding name")
     parser.add_argument("--max-tokens", type=int, help="hard literal JSON token budget; requires --encoding")
@@ -64,6 +65,10 @@ def main(argv=None):
         parser.error("a policy file is required")
     if args.mcp_source and args.report:
         parser.error("--mcp-source does not support --report")
+    if args.mcp_batch_sources is not None and not args.batch_format:
+        parser.error("--mcp-batch-sources requires --batch-format")
+    if args.mcp_batch_sources is not None and args.allow_tool_errors:
+        parser.error("MCP batch projection does not convert tool errors into output")
     if args.allow_tool_errors and args.batch_format not in ("anthropic", "bedrock"):
         parser.error("--allow-tool-errors requires anthropic or bedrock batch format")
     if args.batch_format:
@@ -71,7 +76,7 @@ def main(argv=None):
             parser.error("batch mode requires --expected-calls and does not support --report")
     elif args.expected_calls is not None:
         parser.error("--expected-calls requires --batch-format")
-    if (args.source, args.policy, args.expected_calls).count("-") > 1:
+    if (args.source, args.policy, args.expected_calls, args.mcp_batch_sources).count("-") > 1:
         parser.error("only one input can use stdin")
     try:
         if args.demo:
@@ -99,10 +104,15 @@ def main(argv=None):
             # Do not let a JSON null disable the optional SDK coverage check.
             if type(expected) is not list or not expected:
                 raise ContractError("expected calls must be a nonempty JSON array")
-            if args.allow_tool_errors:
-                options["allow_tool_errors"] = True
-            payload = _BATCH_FORMATS[args.batch_format](
-                source, policy, expected_calls=expected, **options)
+            if args.mcp_batch_sources is not None:
+                payload = project_mcp_batch_payload(
+                    source, policy, sources=_load(args.mcp_batch_sources),
+                    expected_calls=expected, format=args.batch_format, **options)
+            else:
+                if args.allow_tool_errors:
+                    options["allow_tool_errors"] = True
+                payload = _BATCH_FORMATS[args.batch_format](
+                    source, policy, expected_calls=expected, **options)
             sys.stdout.buffer.write(payload + b"\n")
         elif args.mcp_source:
             sys.stdout.buffer.write(project_mcp_payload(source, policy, source=args.mcp_source, **options) + b"\n")

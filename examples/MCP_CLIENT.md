@@ -138,6 +138,34 @@ traffic reduction, provider token accounting, or billing claims.
 python -m unittest discover -s tests -p test_mcp_batch.py -v
 ```
 
+### Replay archived multi-call results in CI without an SDK
+
+With the development CLI, use the same exact envelope as the SDK: a JSON
+array of objects containing only `call_id`, `tool`, and `result` (the
+protocol-named MCP result object). Save the trusted policy registry and
+per-tool source map in separate files, for example
+`{"list_issues":"structured"}` in `sources.json`. Independently export the
+original completed assistant turn:
+
+```sh
+set -e
+toolslice originating-turn.json --scope-from responses > expected.json
+toolslice mcp-results.json policies.json --batch-format responses \
+  --expected-calls expected.json --mcp-batch-sources sources.json \
+  --max-bytes 2800 > continuation.json
+```
+
+For other providers, select the matching scope extractor and output format.
+The generic envelope is also supported. Use the same original scope even
+when some calls failed or are missing. Source map keys must exactly match the
+trusted policy registry. A byte-budget refusal exits 1; contract, malformed
+JSON, missing/duplicate/mismatched calls, invalid scope, or unfinished MCP
+results exit 2. Neither emits partial continuation JSON. The CLI disallows
+`--allow-tool-errors` for this mode. Each input file is bounded by the
+default CLI JSON input limit; the emitted literal byte budget excludes the
+CLI's final newline. Protect archived model-facing or raw MCP artifacts in
+your own storage; ToolSlice does not redact the original archive.
+
 ## MCP Python SDK 2.4.1 and modern protocol results
 
 The separate development fixture uses the actual MCP 2.4.1 server and

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 
 from toolslice import (BudgetExceeded, ContractError, encode, project, project_mcp_payload,
@@ -86,3 +87,28 @@ class ModernMCPTests(unittest.TestCase):
             rejected = subprocess.run(args + extra, cwd=ROOT, capture_output=True)
             self.assertEqual((rejected.returncode, rejected.stdout), (1, b""))
             self.assertNotIn(b"synthetic-private-state", rejected.stderr)
+
+
+    def test_archived_actual_sdk_results_through_generic_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            for file, obj in (("policies.json", self.registry), ("scope.json", self.expected),
+                              ("sources.json", {"list_issues": "structured"})):
+                (path / file).write_text(json.dumps(obj))
+            calls = [{**c, "result": self.results["structured"]} for c in self.expected]
+            command = [sys.executable, "-m", "toolslice", "-", str(path / "policies.json"),
+                       "--expected-calls", str(path / "scope.json"),
+                       "--mcp-batch-sources", str(path / "sources.json"), "--batch-format"]
+            for format in ADAPTERS:
+                expected = project_mcp_batch_payload(calls,self.registry,
+                    sources={"list_issues":"structured"},expected_calls=self.expected,format=format)
+                good = subprocess.run(command+[format,"--max-bytes",str(SIZES[format])],
+                                      input=json.dumps(calls).encode(),cwd=ROOT,capture_output=True)
+                self.assertEqual((good.returncode,good.stdout),(0,expected+b"\n"),good.stderr)
+                for name in ("input-required","error"):
+                    bad = [calls[0], {**calls[1],"result":self.results[name]}]
+                    refused = subprocess.run(command+[format],input=json.dumps(bad).encode(),
+                                             cwd=ROOT,capture_output=True)
+                    self.assertEqual((refused.returncode,refused.stdout),(2,b""))
+                    self.assertNotIn(b"synthetic-private-state",refused.stderr)
+                    self.assertNotIn(b"Synthetic private error",refused.stderr)
