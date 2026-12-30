@@ -121,6 +121,7 @@ inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 | [Batch projection](examples/BATCH.md) | One aggregate byte/token budget across tools; [CLI](examples/BATCH.md#complete-batches-from-the-command-line-development) (development) |
 | [MCP stdio](GUIDE.md#try-a-real-local-mcp-tool) | Real SDK, derived output schema, explicit failures |
 | [Client-side MCP projection](examples/MCP_CLIENT.md) | No server changes; strict single/batch projection, MCP SDK 1.29 and 2.4 (development) |
+| [Complete paginated results](examples/PAGINATION.md) | Check snapshot and cursor chain before one aggregate output budget |
 | [LangChain MCP](examples/LANGCHAIN_MCP.md) | Separate model-visible text from the application artifact |
 | [OpenAI Responses](examples/OPENAI_RESPONSES.md) | Actual SDK serialization via mock transport, no paid calls |
 | [USGS tutorial](examples/usgs/tutorial.md) | Project a frozen real-world public dataset |

@@ -2,6 +2,8 @@
 
 ## 0.4.0.dev0 (unreleased)
 
+- Copyable snapshot-pagination example refuses missing, inconsistent and oversized page sequences before an atomic model-facing projection.
+
 - Release artifact content gate checks tracked fixture and runtime bytes, rejects unexpected files or mandatory dependency drift, and runs the standard test suite from the extracted sdist.
 
 - Playground links restore fixture, budget unit and exact limit, with responsive layout and actual Chromium checks for complete and refused outputs.
