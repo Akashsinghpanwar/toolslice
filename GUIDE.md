@@ -33,7 +33,7 @@ cost or model accuracy.
 
 ## Interactive playground
 
-**No installation:** open the [pinned standalone HTML file on GitHub](https://github.com/Akashsinghpanwar/toolslice/blob/f81c797c3213d9369bbc7ab3c9e8b430151c4151/docs/index.html),
+**No installation:** open the [development standalone HTML file on GitHub](https://github.com/Akashsinghpanwar/toolslice/blob/main/docs/index.html),
 use GitHub's download/raw-file control to save `index.html`, then open it
 locally in your browser. GitHub's source viewer does not execute the demo.
 
@@ -42,7 +42,9 @@ byte and token counts. Try a budget exactly equal to the result, then one
 below it: the complete output is refused rather than truncated. The page
 works offline, with no upload or telemetry. The browser compares budgets
 against precomputed Python results; it does not execute arbitrary projection
-policies or tokenize new inputs.
+policies or tokenize new inputs. The address fragment stores only the public
+fixture key, measurement unit and valid positive integer limit (or a fixed
+invalid marker). Reopen the same page with it to restore the selected state.
 
 The initial v0.1.0 release predates the playground, USGS fixture and policy
 compatibility comparison. Use the demo-capable checkout below, not the alpha

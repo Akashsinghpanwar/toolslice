@@ -105,9 +105,10 @@ subset is historical and curated. [Reproduce the measurements](GUIDE.md#measure-
 
 ## Interactive playground
 
-[Download the standalone HTML](https://github.com/Akashsinghpanwar/toolslice/blob/f81c797c3213d9369bbc7ab3c9e8b430151c4151/docs/index.html)
+[Download the standalone HTML](https://github.com/Akashsinghpanwar/toolslice/blob/main/docs/index.html)
 using GitHub's download/raw-file control, then open it locally in your
 browser. Inspect both fixtures and try exact versus too-small budgets.
+The URL fragment remembers the public fixture, budget unit and integer limit.
 The page uses precomputed Python results; it doesn't project arbitrary new
 inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 

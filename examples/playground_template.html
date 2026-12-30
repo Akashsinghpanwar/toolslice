@@ -5,15 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>ToolSlice | Tool result playground</title>
+<meta name="description" content="Explore measured, fail-closed AI tool result projection without installing anything.">
 <style>
 :root{font-family:system-ui,sans-serif;color:#edf5ff;background:#101924;line-height:1.5}
 *{box-sizing:border-box}body{margin:0}main{max-width:1150px;margin:auto;padding:32px 20px 48px}
 a{color:#85ddbf}h1{font-size:clamp(2rem,5vw,3.4rem);margin:.2em 0;letter-spacing:-.05em}
 .lead{color:#bfccdc;max-width:720px}.eyebrow{font-size:.8rem;font-weight:700;letter-spacing:.14em;color:#85ddbf}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:18px 0}.primary{display:inline-block;background:#85ddbf;color:#101924;font-weight:750;padding:10px 16px;border-radius:8px;text-decoration:none}.primary:hover{text-decoration:underline}.hint{font-size:.85rem;color:#bdcbd9;margin:12px 0 0}
 .card{background:#182636;border:1px solid #34465a;border-radius:16px;padding:18px;margin-top:16px}
 .controls{display:flex;gap:16px;flex-wrap:wrap;align-items:end}.controls label{display:grid;gap:6px;flex:1;min-width:150px;font-weight:600}
-input,select,button{font:inherit;color:inherit;background:#101924;border:1px solid #66788d;border-radius:8px;padding:9px;max-width:100%}
-button{cursor:pointer}button:hover{border-color:#85ddbf}small,.muted{color:#bdcbd9}
+input,select,button{min-height:44px;font:inherit;color:inherit;background:#101924;border:1px solid #66788d;border-radius:8px;padding:9px;max-width:100%}
+button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible,pre:focus-visible{outline:3px solid #85ddbf;outline-offset:3px}button:hover{border-color:#85ddbf}small,.muted{color:#bdcbd9}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 .metric{background:#121e2b;border-radius:12px;padding:14px}.metric strong{display:block;font-size:1.55rem;color:#85ddbf}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -21,13 +23,14 @@ h2{margin-top:0;font-size:1.1rem}pre{white-space:pre-wrap;overflow-wrap:anywhere
 background:#101924;padding:12px;border-radius:8px;margin:0;font-size:.8rem;tab-size:2}
 .status{padding:12px;border-radius:8px;margin-top:16px;font-weight:650}.pass{background:#163a32;color:#b5f9d9}
 .fail{background:#482b32;color:#ffd2d2}details{margin-top:14px}summary{cursor:pointer;color:#85ddbf}
-footer{margin-top:24px;color:#bdcbd9;font-size:.9rem}@media(max-width:700px){.grid{grid-template-columns:1fr}.controls label{flex-basis:100%}}
+footer{margin-top:24px;color:#bdcbd9;font-size:.9rem}@media(max-width:700px){.grid{grid-template-columns:1fr}.controls label{flex-basis:100%;min-width:0}.metrics{grid-template-columns:minmax(0,1fr)}main{padding:22px 14px 36px}.card{padding:14px}pre{max-height:290px}}
 </style>
 </head>
 <body><main>
 <div class="eyebrow">TOOLSLICE / OFFLINE PLAYGROUND</div>
 <h1>Less context. Same selected facts.</h1>
 <p class="lead">Inspect actual Python projection results. Keep the developer-approved fields and every input row, then enforce a hard output budget.</p>
+<div class="hero-actions"><a class="primary" href="https://github.com/Akashsinghpanwar/toolslice#try-it-in-30-seconds">Run in Python · no API key ↗</a><a href="https://github.com/Akashsinghpanwar/toolslice">GitHub repository ↗</a></div>
 <div class="card">
 <div class="controls">
 <label>Example<select id="dataset"><option value="issues">Synthetic issues</option><option value="usgs">USGS historical earthquakes</option></select></label>
@@ -35,6 +38,7 @@ footer{margin-top:24px;color:#bdcbd9;font-size:.9rem}@media(max-width:700px){.gr
 <label>Maximum output<input id="budget" type="number" min="1" step="1" value="1091"></label>
 <button id="exact" type="button">Set exact limit</button><button id="tight" type="button">One below limit</button>
 </div>
+<p class="hint">The page address remembers the public fixture, unit and budget. Copy it to revisit the same result.</p>
 <p id="attribution" class="muted"></p>
 <div class="metrics">
 <div class="metric">Before → after<strong id="sizes"></strong><small id="unit-label"></small></div>
@@ -60,7 +64,7 @@ const selected=()=>data.datasets.find(x=>x.key===byId("dataset").value);
 const unit=()=>byId("unit").value;
 const limit=()=>selected().metrics["output_"+unit()];
 const pretty=value=>JSON.stringify(value,null,2);
-function render(){
+function render(updateURL=true){
   const d=selected(), m=d.metrics, u=unit();
   const before=m["source_"+u], after=m["output_"+u];
   const budget=Number(byId("budget").value);
@@ -81,14 +85,31 @@ function render(){
   const files=d.key==="issues"?"examples/issues.json examples/policy.json":"examples/usgs/source.json examples/usgs/policy.json";
   const flags=u==="bytes"?"--max-bytes ":"--encoding o200k_base --max-tokens ";
   byId("command").textContent=valid?"python -m toolslice "+files+" "+flags+budget+" --report":"Set a valid budget first.";
+  if (updateURL) {
+    // Only selected public fixture keys and a validated integer (or constant
+    // invalid marker) are included. Never include raw data or arbitrary input.
+    const params=new URLSearchParams({dataset:d.key,unit:u,budget:valid?String(budget):"invalid"});
+    try { history.replaceState(null,"","#"+params.toString()); } catch (_) {}
+  }
 }
 function reset(){byId("budget").value=String(limit());render()}
 byId("dataset").addEventListener("change",reset);
 byId("unit").addEventListener("change",reset);
-byId("budget").addEventListener("input",render);
+byId("budget").addEventListener("input",()=>render());
 byId("exact").addEventListener("click",reset);
 byId("tight").addEventListener("click",()=>{byId("budget").value=String(limit()-1);render()});
-reset();
+function restore(){
+  const params=new URLSearchParams(location.hash.slice(1));
+  const d=params.get("dataset"), u=params.get("unit"), b=params.get("budget");
+  byId("dataset").value=data.datasets.some(x=>x.key===d)?d:"issues";
+  byId("unit").value=u==="tokens"?"tokens":"bytes";
+  const n=Number(b);
+  byId("budget").value=b===null?String(limit()):
+    /^[1-9][0-9]*$/.test(b)&&Number.isSafeInteger(n)?String(n):"";
+  render(false);
+}
+window.addEventListener("hashchange",restore);
+restore();
 </script>
 </body>
 </html>
