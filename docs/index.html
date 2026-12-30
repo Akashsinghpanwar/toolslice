@@ -8,22 +8,22 @@
 <meta name="description" content="Explore measured, fail-closed AI tool result projection without installing anything.">
 <style>
 :root{font-family:system-ui,sans-serif;color:#edf5ff;background:#101924;line-height:1.5}
-*{box-sizing:border-box}body{margin:0}main{max-width:1150px;margin:auto;padding:32px 20px 48px}
-a{color:#85ddbf}h1{font-size:clamp(2rem,5vw,3.4rem);margin:.2em 0;letter-spacing:-.05em}
+*{box-sizing:border-box}body{margin:0}main{width:100%;min-width:0;max-width:1150px;margin:auto;padding:32px 20px 48px}
+a{color:#85ddbf;overflow-wrap:anywhere}h1{font-size:clamp(2rem,5vw,3.4rem);margin:.2em 0;letter-spacing:-.05em}
 .lead{color:#bfccdc;max-width:720px}.eyebrow{font-size:.8rem;font-weight:700;letter-spacing:.14em;color:#85ddbf}
-.hero-actions{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:18px 0}.primary{display:inline-block;background:#85ddbf;color:#101924;font-weight:750;padding:10px 16px;border-radius:8px;text-decoration:none}.primary:hover{text-decoration:underline}.hint{font-size:.85rem;color:#bdcbd9;margin:12px 0 0}
-.card{background:#182636;border:1px solid #34465a;border-radius:16px;padding:18px;margin-top:16px}
-.controls{display:flex;gap:16px;flex-wrap:wrap;align-items:end}.controls label{display:grid;gap:6px;flex:1;min-width:150px;font-weight:600}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:18px 0}.primary{display:inline-block;max-width:100%;background:#85ddbf;color:#101924;font-weight:750;padding:10px 16px;border-radius:8px;text-decoration:none}.primary:hover{text-decoration:underline}.hint{font-size:.85rem;color:#bdcbd9;margin:12px 0 0}
+.card{min-width:0;max-width:100%;background:#182636;border:1px solid #34465a;border-radius:16px;padding:18px;margin-top:16px}
+.controls{display:flex;gap:16px;flex-wrap:wrap;align-items:end}.controls label{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;flex:1;min-width:150px;max-width:100%;font-weight:600}
 input,select,button{min-height:44px;font:inherit;color:inherit;background:#101924;border:1px solid #66788d;border-radius:8px;padding:9px;max-width:100%}
-button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible,pre:focus-visible{outline:3px solid #85ddbf;outline-offset:3px}button:hover{border-color:#85ddbf}small,.muted{color:#bdcbd9}
-.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-.metric{background:#121e2b;border-radius:12px;padding:14px}.metric strong{display:block;font-size:1.55rem;color:#85ddbf}
+input,select{width:100%;min-width:0}button{cursor:pointer;min-width:0;white-space:normal;overflow-wrap:anywhere}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible,pre:focus-visible{outline:3px solid #85ddbf;outline-offset:3px}button:hover{border-color:#85ddbf}small,.muted{color:#bdcbd9}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px}
+.metric{min-width:0;overflow-wrap:anywhere;background:#121e2b;border-radius:12px;padding:14px}.metric strong{display:block;font-size:1.55rem;color:#85ddbf}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-h2{margin-top:0;font-size:1.1rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:440px;overflow:auto;
+h2{margin-top:0;font-size:1.1rem}pre{min-width:0;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;max-height:440px;overflow:auto;
 background:#101924;padding:12px;border-radius:8px;margin:0;font-size:.8rem;tab-size:2}
 .status{padding:12px;border-radius:8px;margin-top:16px;font-weight:650}.pass{background:#163a32;color:#b5f9d9}
 .fail{background:#482b32;color:#ffd2d2}details{margin-top:14px}summary{cursor:pointer;color:#85ddbf}
-footer{margin-top:24px;color:#bdcbd9;font-size:.9rem}@media(max-width:700px){.grid{grid-template-columns:1fr}.controls label{flex-basis:100%;min-width:0}.metrics{grid-template-columns:minmax(0,1fr)}main{padding:22px 14px 36px}.card{padding:14px}pre{max-height:290px}}
+footer{margin-top:24px;color:#bdcbd9;font-size:.9rem}@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}.controls label{flex-basis:100%;min-width:0}.metrics{grid-template-columns:minmax(0,1fr)}main{padding:22px 14px 36px}.card{padding:14px}pre{max-height:290px}.controls button{width:100%}}
 </style>
 </head>
 <body><main>

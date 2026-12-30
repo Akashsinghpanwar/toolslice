@@ -17,7 +17,7 @@ def main():
             args=["--no-sandbox", "--disable-dev-shm-usage"])
         errors, external = [], []
         try:
-            for width, height in ((1440, 900), (390, 844), (320, 700)):
+            for width, height in ((1440, 900), (390, 844), (320, 700), (280, 700)):
                 page = browser.new_page(viewport={"width": width, "height": height})
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.on("request", lambda req: external.append(req.url)
@@ -43,7 +43,15 @@ def main():
                             fragment = urlencode(dict(dataset=d["key"], unit=unit,
                                                       budget=value if value else "invalid"))
                             assert page.url.endswith("#" + fragment), page.url
-                            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,d["key"],unit,action)
+                            layout = page.evaluate("""() => ({
+                                client:document.documentElement.clientWidth,
+                                scroll:document.documentElement.scrollWidth,
+                                overflowing:[...document.querySelectorAll("main *")]
+                                  .filter(e => e.getBoundingClientRect().right >
+                                               document.documentElement.clientWidth+1)
+                                  .slice(0,8).map(e=>[e.tagName,e.id,e.className])
+                            })""")
+                            assert layout["scroll"] <= layout["client"], (width,d["key"],unit,action,layout)
                 # Reload invalid and valid saved states independently.
                 page.reload()
                 assert page.locator("#budget").input_value() == ""
@@ -69,7 +77,7 @@ def main():
             assert not external, external
         finally:
             browser.close()
-    print("Chromium: 48 budget states, 3 viewport widths, exact/refused/invalid limits, reload and zero network requests.")
+    print("Chromium: 64 budget states, 4 viewport widths, exact/refused/invalid limits, reload and zero network requests.")
 
 
 if __name__ == "__main__":
