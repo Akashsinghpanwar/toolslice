@@ -85,3 +85,55 @@ toolslice mcp-result.json policy.json --mcp-source structured --max-bytes 2000
 Only the returned model-facing JSON should cross the next boundary.
 Tracing, logs, caching and application artifact access must be controlled
 separately.
+
+## Multiple MCP calls in one model turn
+
+The development API also supports atomic multi-call continuations. Derive
+the expected IDs and names from the **original** completed assistant turn,
+before running tools; do not rebuild the list from whichever results arrived.
+The authorized application matches MCP responses to those original provider
+IDs. These are not MCP transport request IDs. Configure the result representation
+per tool in trusted application configuration, not from its response.
+
+```python
+import json
+from toolslice import expected_calls_from_turn, project_mcp_batch_payload
+
+# origin = original assistant Responses API SDK object
+# results = completed authorized MCP SDK results, linked to original calls
+# Each tuple is (original provider call ID, registered tool name, MCP result).
+expected = expected_calls_from_turn(origin.model_dump(mode="json", exclude_none=True), format="responses")
+payload = project_mcp_batch_payload(
+    [{"call_id": cid, "tool": name,
+      "result": result.model_dump(by_alias=True, exclude_none=True)}
+     for cid, name, result in results],
+    {"list_issues": policy},
+    sources={"list_issues": "structured"},
+    expected_calls=expected,
+    format="responses",
+    max_bytes=2800,
+)
+# Append only json.loads(payload) to the authorized next request.
+```
+
+Choose `format="generic"`, `"responses"`, `"anthropic"` or `"bedrock"`
+for the exact existing adapter shapes. All IDs and tool names must match the
+independent scope before any MCP result is inspected. Raw JSON text remains
+raw until strict duplicate-key checking and the **aggregate** UTF-8 input
+limit; structured objects require separate upstream transport limits.
+Any missing, duplicate, mismatched, erroneous or incomplete result, invalid
+contract, or over-budget continuation refuses the whole payload; there is no
+automatic native tool error conversion or partial send. Handle failures
+outside this API. The function neither executes tools nor sends model requests.
+
+The real local stdio regression test fetches two copies of the 20-row synthetic
+fixture, in each representation, and compares the complete output byte-for-byte
+against the respective direct provider adapter. The compact output sizes
+(including all call IDs and framing) are 2,287 bytes generic, 2,717 Responses,
+2,735 Claude Messages, and 2,329 Bedrock Converse. All 40 selected rows remain;
+one byte below the exact limit refuses each output. No model calls, MCP wire
+traffic reduction, provider token accounting, or billing claims.
+
+```sh
+python -m unittest discover -s tests -p test_mcp_batch.py -v
+```

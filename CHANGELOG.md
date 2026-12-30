@@ -2,6 +2,8 @@
 
 ## 0.4.0.dev0 (unreleased)
 
+- Complete multi-call MCP client projection across generic JSON, Responses, Claude Messages and Bedrock: independent originating scope, trusted per-tool sources, aggregate input and output budgets, real stdio integration tests.
+
 - Client-side MCP JSON projection for existing servers: explicit structured/text representation, refuse errors/task handles/mixed text, exact budgets, CLI and real local stdio example.
 
 - Opt-in native Claude and supported Bedrock error blocks for explicitly failed calls with complete independent scope; fixed output text, no raw/error fallback, aggregate budgets and CLI support.
