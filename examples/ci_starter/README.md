@@ -11,10 +11,34 @@ independent expected projection, parallel-call coverage and hard-byte-budget che
 published v0.3.0 release, not moving main. The older [v0.2.0 starter](https://github.com/Akashsinghpanwar/toolslice/tree/v0.2.0/examples/ci_starter) is still available. No model, API key or external
 tool calls.
 
+## Get the starter files
+
+The parallel-call starter files were added **after** the v0.3.0 tag. The
+released wheel supports all four adapters, but the v0.3.0 source archive
+contains the earlier v0.2.0-era compatibility starter and not
+`verify_batch.py`.
+
+No Git client? [Download the tested starter source ZIP](https://github.com/Akashsinghpanwar/toolslice/archive/f4f9fa09c81ad532b472037d2adbb9e2d1d67390.zip)
+from its pinned commit, extract it, and open
+`toolslice-f4f9fa09c81ad532b472037d2adbb9e2d1d67390/examples/ci_starter/`.
+Copy the files below into an empty directory. Install the released v0.3.0
+wheel using the command in the next section, **not** the development
+package in the ZIP.
+
+| Files | Purpose |
+| --- | --- |
+| `old-policy.json`, `candidate-policy.json`, `bad-policy.json` | Compare independently approved output contracts |
+| `payload.json`, `expected.json` | Representative source and independent expected output |
+| `verify_projection.py`, `verify_batch.py` | Exact bytes, coverage and refusal checks |
+| `workflow.yml` | Optional GitHub Actions configuration |
+
+[Browse the same pinned directory](https://github.com/Akashsinghpanwar/toolslice/tree/f4f9fa09c81ad532b472037d2adbb9e2d1d67390/examples/ci_starter)
+if you prefer individual files. The snapshot was verified with the
+released wheel, without a Git checkout.
+
 ## Run locally
 
-Download or copy this starter directory to your
-own project, and run the commands from the copied directory:
+In a fresh Python environment, run the commands from the copied directory:
 
 ```sh
 python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.3.0/toolslice-0.3.0-py3-none-any.whl#sha256=870f465f47e907097a715fd54aae01c19b27c6e8f98d7b42f6735eda48821339'

@@ -63,7 +63,7 @@ toolslice --help
 The [release page](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.3.0)
 contains the distribution artifacts. No PyPI distribution is claimed.
 
-**Examples and integrations:** clone the tagged snapshot to reproduce all
+**Examples and integrations:** clone the tagged snapshot to reproduce the release
 examples, including the raw JSON and multi-call APIs, notebook, consumer schema import,
 provider adapters and measured comparison against the actual Shrinkfit SDK:
 
@@ -72,6 +72,10 @@ git clone --branch v0.3.0 https://github.com/Akashsinghpanwar/toolslice.git
 cd toolslice
 python -m pip install -e .
 ```
+
+For the full parallel-call CI starter, [download the pinned starter snapshot](examples/ci_starter/README.md#get-the-starter-files),
+added after the release and tested with its wheel. The v0.3.0 source
+archive contains the earlier compatibility-only starter.
 
 The [release CI](https://github.com/Akashsinghpanwar/toolslice/actions/runs/52594496242) passed all 16 jobs. The original v0.1.0 alpha predates these examples. Use separate virtual
 environments for different versions.

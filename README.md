@@ -9,7 +9,7 @@ No model, API key, telemetry or mandatory runtime dependencies.
 
 [Download v0.3.0](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.3.0) · [Open in Colab](https://colab.research.google.com/github/Akashsinghpanwar/toolslice/blob/main/examples/quickstart.ipynb) · [Notebook source](examples/quickstart.ipynb) ·
 [Quickstart](#try-it-in-30-seconds) · [Reference guide](GUIDE.md) ·
-[Interactive playground](#interactive-playground) · [Examples](#integrations) ·
+[Download offline playground](#interactive-playground) · [Examples](#integrations) ·
 [Report a use case](https://github.com/Akashsinghpanwar/toolslice/issues/new/choose)
 
 ![Measured synthetic issue-list projection: 4,949 to 310 literal JSON tokens, all 20 rows preserved, refuse incomplete or oversize output.](docs/projection-flow.png)
@@ -116,7 +116,7 @@ inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 
 | Example | What it demonstrates |
 | --- | --- |
-| [Copyable CI contract starter](examples/ci_starter/README.md) | Gate policy changes, exact output fidelity and complete parallel calls |
+| [Copyable CI contract starter](examples/ci_starter/README.md) | Gate policy changes, exact output fidelity and complete parallel calls; [get the tested files without Git](examples/ci_starter/README.md#get-the-starter-files) |
 | [Raw JSON boundary](examples/RAW_JSON.md) | Reject ambiguous duplicate keys before parsing |
 | [Batch projection](examples/BATCH.md) | One aggregate byte/token budget across tools; [CLI](examples/BATCH.md#complete-batches-from-the-command-line-development) and [redacted budget headroom](examples/BATCH.md#budget-headroom-without-logging-tool-data-development) (development) |
 | [MCP stdio](GUIDE.md#try-a-real-local-mcp-tool) | Real SDK, derived output schema, explicit failures |
