@@ -137,3 +137,42 @@ traffic reduction, provider token accounting, or billing claims.
 ```sh
 python -m unittest discover -s tests -p test_mcp_batch.py -v
 ```
+
+## MCP Python SDK 2.4.1 and modern protocol results
+
+The separate development fixture uses the actual MCP 2.4.1 server and
+client over stdio. It calls `session.discover()`, verifies negotiation of
+protocol version `2026-07-28`, and checks the fixture server identity/version.
+Unlike the legacy initialization example above, this exercises the modern
+`resultType: "complete"` and `resultType: "input_required"` result shapes
+as returned by the SDK. It does not resolve interactive input requests or
+retry a result automatically.
+
+Use a separate fresh environment for this SDK version:
+
+```sh
+python -m pip install mcp==2.4.1 .
+python -m examples.mcp_v2_client_demo --source structured --max-bytes 1091
+python -m examples.mcp_v2_client_demo --source text --max-bytes 1091
+python -m examples.mcp_v2_client_demo --batch-format responses --max-bytes 2717
+python -m examples.mcp_v2_client_demo --batch-format responses --incomplete > refused.json
+# Exit 1, empty stdout. The opaque request state is not forwarded.
+python -m unittest discover -s tests -p test_mcp_v2.py -v
+```
+
+An authorized application using this SDK may explicitly receive an
+unfinished result with `allow_input_required=True` when calling
+`session.call_tool`. The ToolSlice client adapters refuse it, even if
+the other calls in the same model turn completed. The application must
+decide outside ToolSlice how to handle any request for more input, and
+capture only an authorized completed result before producing a continuation.
+Do not forward opaque request state, sampling/elicitation requests, or
+exception detail to the model as tool output.
+
+The real v2 fixture retains the same 20 selected rows (1,091 compact bytes)
+in each complete representation; complete two-call payloads match all four
+direct adapters byte-for-byte. A genuine SDK `InputRequiredResult` and a
+completed execution error both refuse the full continuation. These are
+offline transport and payload tests, not model or billing measurements.
+The old SDK 1.29.0 tests remain separate. ToolSlice itself retains no SDK
+runtime dependency.

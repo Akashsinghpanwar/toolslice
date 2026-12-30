@@ -94,6 +94,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install 'langchain[mcp]==1.7.1' langchain-core==1.9.6 fastmcp==4.2.11 mcp==2.4.1 tiktoken==0.14.0 .
       - run: python -m unittest discover -s tests -p test_langchain_mcp_demo.py -v
+      - run: python -m unittest discover -s tests -p test_mcp_v2.py -v
       - run: |
           python -m examples.langchain_mcp_demo --max-tokens 1989 > projected.json
           rc=0
