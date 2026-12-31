@@ -24,8 +24,8 @@ def encode(value: Any) -> bytes:
 def _valid_text(value: str) -> None:
     try:
         value.encode("utf-8")
-    except UnicodeEncodeError as exc:
-        raise ContractError("strings and object keys must be valid UTF-8 Unicode") from exc
+    except UnicodeEncodeError:
+        raise ContractError("strings and object keys must be valid UTF-8 Unicode") from None
 
 
 def _validate_json(value: Any, depth: int = 0) -> None:
@@ -47,8 +47,8 @@ def _validate_json(value: Any, depth: int = 0) -> None:
         # is not selected and the full source is never serialized.
         try:
             str(value)
-        except ValueError as exc:
-            raise ContractError("integer cannot be serialized as JSON") from exc
+        except ValueError:
+            raise ContractError("integer cannot be serialized as JSON") from None
     elif value is None or type(value) is bool:
         return
     elif type(value) is float and math.isfinite(value):
@@ -222,8 +222,8 @@ def _prepare_projection(source: Any, policy: dict[str, Any] | CompiledPolicy,
     output = _slice(source, compiled._root)
     try:
         output_json = encode(output)
-    except (ValueError, UnicodeError) as exc:
-        raise ContractError("input is not valid UTF-8 JSON") from exc
+    except (ValueError, UnicodeError):
+        raise ContractError("input is not valid UTF-8 JSON") from None
     if max_bytes is not None and len(output_json) > max_bytes:
         raise BudgetExceeded(f"selected output requires {len(output_json)} bytes; budget is {max_bytes}")
     return output, output_json
@@ -261,8 +261,8 @@ def project(source: Any, policy: dict[str, Any] | CompiledPolicy, *,
     output, output_json = _prepare_projection(source, policy, max_bytes, encoding, max_tokens)
     try:
         source_json = encode(source)
-    except (ValueError, UnicodeError) as exc:
-        raise ContractError("input is not valid UTF-8 JSON") from exc
+    except (ValueError, UnicodeError):
+        raise ContractError("input is not valid UTF-8 JSON") from None
     before, after = len(source_json), len(output_json)
     if encoding is not None:
         from .tokenizer import count_tokens

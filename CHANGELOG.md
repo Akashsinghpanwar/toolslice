@@ -2,6 +2,8 @@
 
 ## 0.5.0.dev0 (unreleased)
 
+- Suppress underlying validation/serialization and optional-tokenizer exception causes in ordinary tracebacks; a tokenizer regression demonstrates that a rejected result cannot leak unselected source text through chained errors.
+
 
 ## 0.4.0 (early alpha, 2026-12-31)
 

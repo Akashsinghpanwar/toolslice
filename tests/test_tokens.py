@@ -3,9 +3,13 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+import traceback
+from types import SimpleNamespace
 from unittest.mock import patch
 
-from toolslice import BudgetExceeded, ContractError, compile_policy, encode, project, project_payload
+from toolslice import (BudgetExceeded, ContractError, compile_policy, encode, project, project_payload,
+                       project_batch_payload, project_responses_payload,
+                       project_anthropic_payload, project_bedrock_payload)
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = {"type":"object","fields":{"text":{"type":"string"}}}
@@ -23,6 +27,38 @@ class TokenContractTests(unittest.TestCase):
         with patch.dict(sys.modules, {"tiktoken":None}):
             with self.assertRaisesRegex(ContractError, "optional tiktoken"):
                 project({"text":"hello"}, POLICY, encoding="o200k_base")
+
+    def test_tokenizer_error_traceback_does_not_repeat_source_or_projected_text(self):
+        # A third-party tokenizer can include its input in an exception.
+        # Exercise both reporting (sees original source) and payload-only
+        # paths (sees selected text), without requiring the real dependency.
+        class BrokenCodec:
+            def encode_ordinary(self, text):
+                raise ValueError("tokenizer failure: " + text)
+        fake = SimpleNamespace(get_encoding=lambda _: BrokenCodec())
+        data = {"text":"SELECTED_MARKER","unused":"DISCARDED_MARKER"}
+        calls = [{"call_id":"test-call","tool":"lookup","source":data}]
+        scope = [{"call_id":"test-call","tool":"lookup"}]
+        registry = {"lookup":POLICY}
+        def batch(fn):
+            return lambda: fn(calls, registry, expected_calls=scope, encoding="o200k_base")
+        invocations = [("project", lambda: project(data, POLICY, encoding="o200k_base")),
+                       ("payload", lambda: project_payload(data, POLICY, encoding="o200k_base"))]
+        invocations.extend((fn.__name__, batch(fn)) for fn in
+                           (project_batch_payload, project_responses_payload,
+                            project_anthropic_payload, project_bedrock_payload))
+        for name, invoke in invocations:
+            with self.subTest(fn=name), patch.dict(sys.modules, {"tiktoken":fake}):
+                try:
+                    invoke()
+                except ContractError as exc:
+                    trace = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+                    self.assertFalse("SELECTED_" + "MARKER" in trace)
+                    self.assertFalse("DISCARDED_" + "MARKER" in trace)
+                    self.assertTrue(exc.__suppress_context__)
+                    self.assertEqual(str(exc), "could not initialize or use the requested tokenizer")
+                else:
+                    self.fail("expected refusal")
 
     def test_byte_budget_first(self):
         with patch.dict(sys.modules, {"tiktoken":None}):

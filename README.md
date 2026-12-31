@@ -105,7 +105,10 @@ print(result.value)
 
 Keep the policy under application control. Authorize data access **before**
 projection; ToolSlice does not infer relevance, detect secrets, or guarantee
-that the selected fields are safe or sufficient.
+that the selected fields are safe or sufficient. Development error handling
+suppresses upstream exception causes in standard tracebacks (including tokenizer
+exceptions that echo input). Keep raw input, exception internals and captured
+locals out of logs; this is not a general redaction or data-loss-prevention tool.
 
 ## Measured examples
 

@@ -268,8 +268,8 @@ def _project_calls(calls, policies, *, max_calls, max_input_bytes, expected=None
 def _bounded_payload(projected, *, max_bytes, encoding, max_tokens):
     try:
         payload = encode(projected)
-    except (ValueError, UnicodeError) as exc:
-        raise ContractError("invalid projected JSON") from exc
+    except (ValueError, UnicodeError):
+        raise ContractError("invalid projected JSON") from None
     if max_bytes is not None and len(payload) > max_bytes:
         raise BudgetExceeded(f"selected batch requires {len(payload)} bytes; budget is {max_bytes}")
     if encoding is not None:

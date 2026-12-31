@@ -12,15 +12,16 @@ def _counts(payloads: tuple[bytes, ...], encoding: str) -> tuple[int, ...]:
     """
     try:
         import tiktoken
-    except ImportError as exc:
-        raise ContractError("token counting requires the optional tiktoken dependency") from exc
+    except ImportError:
+        raise ContractError("token counting requires the optional tiktoken dependency") from None
     try:
         codec = tiktoken.get_encoding(encoding)
         # Treat any special token-looking substring as literal JSON text.
         return tuple(len(codec.encode_ordinary(payload.decode("utf-8"))) for payload in payloads)
-    except Exception as exc:
+    except Exception:
         # Upstream errors may include raw text, URLs or parse excerpts.
-        raise ContractError("could not initialize or use the requested tokenizer") from exc
+        # Hide the cause in ordinary formatted/logged tracebacks as well.
+        raise ContractError("could not initialize or use the requested tokenizer") from None
 
 def count_tokens(before: bytes, after: bytes, encoding: str) -> tuple[int, int]:
     source, projected = _counts((before, after), encoding)

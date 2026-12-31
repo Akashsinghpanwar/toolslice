@@ -73,6 +73,18 @@ class RawProjectionTests(unittest.TestCase):
         self.assertNotIn("PRIVATE_MARKER", str(exc.exception))
         self.assertTrue(exc.exception.__suppress_context__)
 
+    def test_raw_invalid_unicode_suppresses_decoder_cause(self):
+        # Invalid unselected Unicode still fails before output. Its exception
+        # object may hold the full source string, so don't chain it in logs.
+        raw = r'{"id":7,"name":"x","private":"PRIVATE_MARKER\ud800"}'
+        try:
+            project_json_payload(raw, POLICY)
+        except ContractError as exc:
+            self.assertTrue(exc.__suppress_context__)
+            self.assertNotIn("PRIVATE_MARKER", str(exc))
+        else:
+            self.fail("expected invalid-Unicode refusal")
+
     def test_cli_preserves_duplicate_refusal_no_output(self):
         raw = b'{"issues":[],"pagination":{"a":1,"a":2}}'
         result = subprocess.run(
