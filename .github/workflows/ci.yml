@@ -209,6 +209,10 @@ jobs:
           refused = subprocess.run(["toolslice", "--demo", "--max-bytes", "1090"], capture_output=True)
           assert refused.returncode == 1 and refused.stdout == b""
           PYTEST
+          mkdir -p skill-replay/tests
+          cp -r "$GITHUB_WORKSPACE/skills" skill-replay/
+          cp "$GITHUB_WORKSPACE/tests/test_agent_skill.py" skill-replay/tests/
+          (cd skill-replay && python -m unittest discover -s tests -p test_agent_skill.py -v)
           cp -r "$GITHUB_WORKSPACE/examples/ci_starter" tool-contract
           cd tool-contract
           python -c 'from importlib.metadata import version; import toolslice; assert version("toolslice")==toolslice.__version__=="0.4.0"'

@@ -14,7 +14,7 @@ class DistributionGateTests(unittest.TestCase):
     def test_complete_and_tampered_artifacts(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            tracked = gate.TOP | {"toolslice/__init__.py", "examples/fixture.json", "docs/projection-flow.png"}
+            tracked = gate.TOP | {"toolslice/__init__.py", "examples/fixture.json", "docs/projection-flow.png", "skills/toolslice/SKILL.md"}
             files = {name: name.encode() for name in tracked}
             for name, content in files.items():
                 p = root / name

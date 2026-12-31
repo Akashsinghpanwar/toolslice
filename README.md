@@ -12,6 +12,7 @@ No model, API key, telemetry or mandatory runtime dependencies.
 - [Try the visual demo](https://akashsinghpanwar.github.io/toolslice/) in your browser, no installation.
 - [Run the 30-second Python demo](#try-v040-in-30-seconds), no Git or API key.
 - [Add a tool-output test to your project](examples/ci_starter/README.md), now including MCP batch checks using the released v0.4.0 wheel.
+- [Use the AI agent skill](skills/toolslice/SKILL.md) to guide a local payload audit in plain English.
 
 [Download v0.4.0](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.4.0) · [Open in Colab](https://colab.research.google.com/github/Akashsinghpanwar/toolslice/blob/main/examples/quickstart.ipynb) · [Notebook source](examples/quickstart.ipynb) · [Reference guide](GUIDE.md) · [Report a use case](https://github.com/Akashsinghpanwar/toolslice/issues/new/choose)
 
@@ -31,6 +32,22 @@ The demo retains 20/20 rows at 1,091 compact UTF-8 bytes; the one-byte-smaller
 limit refuses without a partial result. These are fixture bytes, not
 provider billing. Development examples in the earlier documentation are
 included in v0.4.0; older v0.3.0 pins below remain reproducible.
+
+## Use as an AI agent skill
+
+Copy the [`toolslice` skill folder](skills/toolslice/) into your coding
+agent's project skills directory (for example, `.agents/skills/` for Codex
+or `.claude/skills/` for Claude Code), then restart the session. Ask:
+
+> Use the toolslice skill to reduce my AI agent's tool payloads while keeping
+> every required field and row. Start with the offline demo, then inspect a
+> local representative capture and prove the output fits my budget.
+
+The [Agent Skills](https://agentskills.io/) format provides portable guidance,
+not automatic model integration. It uses the released Python wheel and
+explains how to verify selected values, scope and byte budgets without
+sending user data to a provider. No model-specific behavior or automatic
+discovery has been benchmarked.
 
 ## Use it in your agent
 

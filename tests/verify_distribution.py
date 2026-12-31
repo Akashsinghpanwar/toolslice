@@ -30,7 +30,7 @@ def tracked_files() -> set[str]:
 def verify(wheel: Path, sdist: Path) -> tuple[int, int]:
     tracked = tracked_files()
     runtime = {p for p in tracked if p.startswith("toolslice/")}
-    sources = TOP | runtime | {p for p in tracked if p.startswith(("examples/", "docs/", "tests/"))}
+    sources = TOP | runtime | {p for p in tracked if p.startswith(("examples/", "docs/", "tests/", "skills/"))}
     if not runtime or not sources <= tracked:
         raise ValueError("expected tracked source and runtime files")
     with tarfile.open(sdist, "r:gz") as archive:

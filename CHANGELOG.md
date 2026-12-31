@@ -2,6 +2,8 @@
 
 ## 0.5.0.dev0 (unreleased)
 
+- Portable ToolSlice Agent Skill guides local typed projection and complete provider turn checks with the released v0.4.0 wheel and explicit byte budgets.
+
 - Copyable CI starter upgrades to the checksum-pinned released v0.4.0 wheel and checks mixed MCP representations, exact provider payloads, redacted budget headroom and whole-batch refusal across all four formats.
 
 - Suppress underlying validation/serialization and optional-tokenizer exception causes in ordinary tracebacks; a tokenizer regression demonstrates that a rejected result cannot leak unselected source text through chained errors.
