@@ -30,7 +30,7 @@ toolslice --demo --max-bytes 1090
 
 The demo retains 20/20 rows at 1,091 compact UTF-8 bytes; the one-byte-smaller
 limit refuses without a partial result. These are fixture bytes, not
-provider billing. Development examples in the earlier documentation are
+provider billing. [Using uv? Install with explicit checksum enforcement](GUIDE.md#install-with-uv-and-enforce-the-checksum). Development examples in the earlier documentation are
 included in v0.4.0; older v0.3.0 pins below remain reproducible.
 
 ## Use as an AI agent skill

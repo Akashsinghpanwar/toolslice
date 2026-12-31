@@ -63,6 +63,28 @@ toolslice --help
 The v0.4.0 source tag includes the previously labelled development examples.
 The v0.3.0 section below is retained for reproduction. No PyPI upload.
 
+### Install with uv and enforce the checksum
+
+If you already use [uv](https://docs.astral.sh/uv/), start in a fresh project
+directory. This uses an isolated virtual environment and explicitly requires
+hash verification of the released wheel (tested with uv 0.13.15 and Python 3.12):
+
+```sh
+uv venv --python 3.12 .venv
+# Activate .venv (for example, on Linux/macOS: source .venv/bin/activate).
+uv pip install --require-hashes --no-deps 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.4.0/toolslice-0.4.0-py3-none-any.whl#sha256=23e94f1a89a48b5a8215bc1e709acb2e0df82cbb0562b25e012527b407c86227'
+toolslice --demo --max-bytes 1091
+toolslice --demo --max-bytes 1090
+```
+
+The first demo succeeds with all 20 rows; the second exits 1 without any
+projected output. An independently attempted install with a deliberately wrong
+SHA-256 and a fresh cache failed before installation in `uv pip --require-hashes`.
+We do not recommend substituting `uvx --from` for the checksum-enforced
+install: the tested uv 0.13.15 invocation ran despite an incorrect URL hash
+fragment. This observation is specific to that version and invocation.
+
+
 
 **Early alpha (v0.3.0):** Python 3.10+. Install the checksum-pinned published wheel (no Git required):
 

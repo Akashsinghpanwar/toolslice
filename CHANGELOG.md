@@ -2,6 +2,8 @@
 
 ## 0.5.0.dev0 (unreleased)
 
+- Add verified uv installation with explicit SHA-256 enforcement and document the wrong-hash counterexample for uvx.
+
 - Document a tested project-local install command for ToolSlice in Codex and Claude Code, pinning the skills CLI and skill commit with telemetry disabled.
 
 - Portable ToolSlice Agent Skill guides local typed projection and complete provider turn checks with the released v0.4.0 wheel and explicit byte budgets.
