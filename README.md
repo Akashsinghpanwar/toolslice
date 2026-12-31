@@ -121,6 +121,7 @@ locals out of logs; this is not a general redaction or data-loss-prevention tool
 | Synthetic issue list | 4,949 → 310 (93.74% less) | 20/20 |
 | Frozen USGS catalog subset | 5,940 → 1,989 (66.52% less) | 23/23 |
 | Two tool calls, Responses SDK input array | 11,138 → 2,444 | 43/43 |
+| Two tool calls, Chat Completions tool message array (development) | 11,136 → 2,442 | 43/43 |
 
 Counts use local `o200k_base` tokenization of the compact JSON or exact
 serialized input array (including output-string escaping), not total prompt
@@ -150,6 +151,7 @@ inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 | [Complete paginated results](examples/PAGINATION.md) | Check snapshot and cursor chain before one aggregate output budget |
 | [LangChain MCP](examples/LANGCHAIN_MCP.md) | Separate model-visible text from the application artifact |
 | [OpenAI Responses](examples/OPENAI_RESPONSES.md) | Actual SDK serialization via mock transport, no paid calls |
+| [OpenAI Chat Completions](examples/CHAT_COMPLETIONS.md) | Complete scope-bound tool messages and actual offline SDK serialization (development) |
 | [USGS tutorial](examples/usgs/tutorial.md) | Project a frozen real-world public dataset |
 | [GitHub release-list tool](examples/github_releases/README.md) | Real public API page: 3 releases, 66 assets, 86.08% fewer compact JSON bytes |
 | [Claude Messages](examples/ANTHROPIC_MESSAGES.md) | Complete parallel client tool results, verified original call IDs |

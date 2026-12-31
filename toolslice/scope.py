@@ -16,6 +16,7 @@ def expected_calls_from_turn(turn: dict[str, Any], *, format: str,
                              max_calls: int = 100) -> list[dict[str, str]]:
     """Return an independent ordered scope for a supported assistant turn.
 
+    `chat-completions`: decoded single-choice nonstreaming ChatCompletion.
     `responses`: decoded OpenAI Responses response with `output` items.
     `anthropic`: decoded Claude Messages assistant message with `content`.
     `bedrock`: decoded Converse response with `output.message`.
@@ -29,7 +30,20 @@ def expected_calls_from_turn(turn: dict[str, Any], *, format: str,
         raise ContractError("expected a provider assistant turn object")
     if type(max_calls) is not int or max_calls < 1:
         raise ContractError("max_calls must be a positive integer")
-    if format == "responses":
+    if format == "chat-completions":
+        # Do not combine distinct choices or infer that a stream is finished.
+        choices = turn.get("choices")
+        if (turn.get("object") != "chat.completion" or type(choices) is not list
+                or len(choices) != 1 or type(choices[0]) is not dict
+                or type(choices[0].get("index")) is not int
+                or choices[0]["index"] != 0 or choices[0].get("finish_reason") != "tool_calls"):
+            raise ContractError("Chat Completions requires one finished tool-call choice")
+        message = choices[0].get("message")
+        if (type(message) is not dict or message.get("role") != "assistant"
+                or message.get("function_call") is not None or message.get("refusal") is not None):
+            raise ContractError("unsupported Chat Completions assistant message")
+        blocks = message.get("tool_calls")
+    elif format == "responses":
         if turn.get("status") != "completed":
             raise ContractError("Responses turn is not complete")
         blocks = turn.get("output")
@@ -52,7 +66,14 @@ def expected_calls_from_turn(turn: dict[str, Any], *, format: str,
     for block in blocks:
         if type(block) is not dict:
             raise ContractError("invalid assistant turn block")
-        if format == "responses":
+        if format == "chat-completions":
+            function = block.get("function")
+            if (block.get("type") != "function" or set(block) != {"id", "type", "function"}
+                    or type(function) is not dict or set(function) != {"name", "arguments"}
+                    or type(function["arguments"]) is not str):
+                raise ContractError("unsupported or invalid Chat Completions function call")
+            identity, name = block.get("id"), function["name"]
+        elif format == "responses":
             kind = block.get("type")
             if kind in ("message", "reasoning"):
                 continue

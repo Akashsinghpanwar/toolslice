@@ -4,7 +4,8 @@ from __future__ import annotations
 from typing import Any
 from .core import CompiledPolicy, ContractError, project_payload
 from .batch import (_expected_registry, _identifier, project_batch_payload,
-                    project_responses_payload, project_anthropic_payload, project_bedrock_payload)
+                    project_responses_payload, project_anthropic_payload, project_bedrock_payload,
+                    project_chat_completions_payload)
 from .raw import DEFAULT_MAX_INPUT_BYTES, project_json_payload
 
 
@@ -80,14 +81,15 @@ def project_mcp_batch_payload(calls: list[dict[str, Any]],
     actual MCP response; IDs aren't inferred from outputs. Select one trusted
     representation per registered tool through sources. After complete call
     coverage preflight, reuse the ordinary strict batch projection and its
-    aggregate text byte cap, then emit generic, responses, anthropic or
-    bedrock JSON. Output budgets include literal provider message framing,
+    aggregate text byte cap, then emit generic, responses, anthropic,
+    bedrock or chat-completions JSON. Output budgets include literal provider message framing,
     not actual provider tokens/billing. No model or MCP invocation, raw
     fallback, partial message or automatic conversion of execution errors.
     Already-decoded structured results need upstream transport limits.
     """
     adapters = {"generic": project_batch_payload, "responses": project_responses_payload,
-                "anthropic": project_anthropic_payload, "bedrock": project_bedrock_payload}
+                "anthropic": project_anthropic_payload, "bedrock": project_bedrock_payload,
+                "chat-completions": project_chat_completions_payload}
     if type(format) is not str or format not in adapters:
         raise ContractError("unsupported MCP batch output format")
     expected = _expected_registry(expected_calls, max_calls)

@@ -12,13 +12,15 @@ from .demo import demo
 from .scope import expected_calls_from_turn
 from .mcp import project_mcp_payload, project_mcp_batch_payload
 from .batch import (project_batch_payload, project_responses_payload,
-                    project_bedrock_payload, project_anthropic_payload)
+                    project_bedrock_payload, project_anthropic_payload,
+                    project_chat_completions_payload)
 
 _BATCH_FORMATS = {
     "generic": project_batch_payload,
     "responses": project_responses_payload,
     "bedrock": project_bedrock_payload,
     "anthropic": project_anthropic_payload,
+    "chat-completions": project_chat_completions_payload,
 }
 
 
@@ -64,7 +66,7 @@ def main(argv=None):
                       help="project a complete batch into the selected JSON envelope")
     mode.add_argument("--mcp-source", choices=("structured", "text"),
                       help="project selected JSON representation of a decoded MCP result")
-    mode.add_argument("--scope-from", choices=("responses", "bedrock", "anthropic"),
+    mode.add_argument("--scope-from", choices=("responses", "bedrock", "anthropic", "chat-completions"),
                       help="extract originating client call IDs/names from a completed assistant turn")
     parser.add_argument("--allow-tool-errors", action="store_true",
                         help="allow explicit failed=true records for Claude or supported Bedrock models")

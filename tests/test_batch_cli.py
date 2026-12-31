@@ -7,11 +7,11 @@ import tempfile
 import unittest
 
 from toolslice import (project_batch_payload, project_responses_payload,
-                       project_bedrock_payload, project_anthropic_payload)
+                       project_bedrock_payload, project_anthropic_payload, project_chat_completions_payload)
 
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTERS = {"generic": project_batch_payload, "responses": project_responses_payload,
-            "bedrock": project_bedrock_payload, "anthropic": project_anthropic_payload}
+            "bedrock": project_bedrock_payload, "anthropic": project_anthropic_payload, "chat-completions": project_chat_completions_payload}
 EXPECTED = [{"call_id": "call-1", "tool": "lookup"}, {"call_id": "call-2", "tool": "lookup"}]
 CALLS = [{**EXPECTED[1], "source_json": '{"id":8,"debug":"discard"}'},
          {**EXPECTED[0], "source": {"id": 7, "debug": "discard"}}]

@@ -199,7 +199,7 @@ client from being constructed.
 
 ## Complete batches from the command line (development)
 
-For shell scripts and CI, the current development CLI uses the same four
+For shell scripts and CI, the current development CLI uses the same
 SDK adapters without Python glue. The scope file is **required** for every
 format, and must be recorded independently before executing the tools.
 This command is not included in the released v0.3.0 wheel.
@@ -311,3 +311,5 @@ toolslice calls.json policies.json --batch-format anthropic \
 
 The offline SDK tests verify native mixed-result serialization with sockets
 blocked. No live provider compatibility or model behaviour is claimed.
+
+For original single-choice Chat Completions function-tool turns, see the [development Chat Completions adapter](CHAT_COMPLETIONS.md), including direct and MCP batch output and exact CLI budgets.

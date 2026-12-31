@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from toolslice import (BudgetExceeded, ContractError, encode, project_mcp_batch_payload,
                        project_batch_payload, project_responses_payload,
-                       project_anthropic_payload, project_bedrock_payload, project)
+                       project_anthropic_payload, project_bedrock_payload, project_chat_completions_payload, project)
 
 POLICY = {"type": "object", "fields": {"id": {"type": "integer"}}}
 REGISTRY = {"lookup": POLICY, "search": POLICY}
@@ -22,7 +22,7 @@ CALLS = [
         "content": [{"type": "text", "text": "PRIVATE"}], "_meta": {"secret": "PRIVATE"}}},
 ]
 ADAPTERS = {"generic": project_batch_payload, "responses": project_responses_payload,
-            "anthropic": project_anthropic_payload, "bedrock": project_bedrock_payload}
+            "anthropic": project_anthropic_payload, "bedrock": project_bedrock_payload, "chat-completions": project_chat_completions_payload}
 
 
 class MCPBatchTests(unittest.TestCase):
@@ -101,7 +101,7 @@ class RealMCPBatchTests(unittest.TestCase):
                 self.assertEqual(output, adapter(normal, registry, expected_calls=expected))
                 self.assertEqual(len(expected_value["issues"]), 20)
                 self.assertEqual(len(output), {"generic": 2287, "responses": 2717,
-                                               "anthropic": 2735, "bedrock": 2329}[format])
+                                               "anthropic": 2735, "bedrock": 2329, "chat-completions": 2697}[format])
                 with self.assertRaises(BudgetExceeded):
                     project_mcp_batch_payload(calls, registry, sources={"list_issues": mode},
                                               expected_calls=expected, format=format, max_bytes=len(output)-1)

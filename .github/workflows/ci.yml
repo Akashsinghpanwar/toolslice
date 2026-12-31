@@ -135,6 +135,15 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install openai==3.76.1 httpx2==2.18.2 tiktoken==0.14.0 .
       - run: python -m unittest discover -s tests -p test_openai_responses_demo.py -v
+      - run: python -m unittest discover -s tests -p test_chat_completions.py -v
+      - run: |
+          python -m examples.chat_completions_demo --max-bytes 8250 --encoding o200k_base --max-tokens 2442 > chat-request.json
+          rc=0; python -m examples.chat_completions_demo --max-bytes 8249 > chat-byte-refused.json || rc=$?
+          test "$rc" -eq 1
+          test ! -s chat-byte-refused.json
+          rc=0; python -m examples.chat_completions_demo --encoding o200k_base --max-tokens 2441 > chat-token-refused.json || rc=$?
+          test "$rc" -eq 1
+          test ! -s chat-token-refused.json
       - run: |
           python -m examples.openai_responses_demo > request.json
           rc=0

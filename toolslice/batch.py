@@ -81,6 +81,33 @@ def project_responses_payload(calls: list[dict[str, Any]],
 
 
 
+def project_chat_completions_payload(calls: list[dict[str, Any]],
+                                     policies: dict[str, dict[str, Any] | CompiledPolicy],
+                                     *, expected_calls: list[dict[str, str]],
+                                     max_bytes: int | None = None,
+                                     encoding: str | None = None,
+                                     max_tokens: int | None = None,
+                                     max_calls: int = 100,
+                                     max_input_bytes: int = DEFAULT_MAX_INPUT_BYTES) -> bytes:
+    """Return a complete array of Chat Completions tool-role messages.
+
+    Each result contains the original tool_call_id and a JSON string in
+    content. Independent originating call scope is required. No partial
+    continuation, tool execution, automatic error conversion or raw fallback.
+    Append the decoded array after the corresponding assistant message;
+    caller authorization and argument validation remain separate.
+    Budgets cover this compact literal array, not the whole request or billing.
+    """
+    _validate_budget_options(max_bytes, encoding, max_tokens)
+    expected = _expected_registry(expected_calls, max_calls)
+    projected = _project_calls(calls, policies, max_calls=max_calls,
+                               max_input_bytes=max_input_bytes, expected=expected)
+    messages = [{"role": "tool", "tool_call_id": row["call_id"],
+                 "content": encode(row["output"]).decode("utf-8")} for row in projected]
+    return _bounded_payload(messages, max_bytes=max_bytes, encoding=encoding,
+                            max_tokens=max_tokens)
+
+
 def project_bedrock_payload(calls: list[dict[str, Any]],
                             policies: dict[str, dict[str, Any] | CompiledPolicy],
                             *, expected_calls: list[dict[str, str]] | None = None,

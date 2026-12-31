@@ -2,6 +2,8 @@
 
 ## 0.5.0.dev0 (unreleased)
 
+- Add scope-bound Chat Completions tool-role message projection, including direct and MCP batch SDK/CLI paths, complete single-choice origin extraction, exact literal budgets and actual offline SDK transport tests.
+
 - Allow a stricter per-document CLI input byte cap across JSON file, stdin, policy, and complete-call scope inputs; oversized reads refuse before projection without raw output.
 
 - Add verified uv installation with explicit SHA-256 enforcement and document the wrong-hash counterexample for uvx.
