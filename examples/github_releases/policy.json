@@ -1,0 +1,26 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "fields": {
+      "id": {"type": "integer"},
+      "tag_name": {"type": "string"},
+      "draft": {"type": "boolean"},
+      "prerelease": {"type": "boolean"},
+      "published_at": {"type": "string", "nullable": true},
+      "assets": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "fields": {
+            "id": {"type": "integer"},
+            "name": {"type": "string"},
+            "size": {"type": "integer"},
+            "digest": {"type": "string", "nullable": true},
+            "browser_download_url": {"type": "string"}
+          }
+        }
+      }
+    }
+  }
+}

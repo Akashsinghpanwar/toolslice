@@ -151,6 +151,7 @@ inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 | [LangChain MCP](examples/LANGCHAIN_MCP.md) | Separate model-visible text from the application artifact |
 | [OpenAI Responses](examples/OPENAI_RESPONSES.md) | Actual SDK serialization via mock transport, no paid calls |
 | [USGS tutorial](examples/usgs/tutorial.md) | Project a frozen real-world public dataset |
+| [GitHub release-list tool](examples/github_releases/README.md) | Real public API page: 3 releases, 66 assets, 86.08% fewer compact JSON bytes |
 | [Claude Messages](examples/ANTHROPIC_MESSAGES.md) | Complete parallel client tool results, verified original call IDs |
 | [AWS Bedrock Converse](examples/BEDROCK_CONVERSE.md) | Complete multi-tool JSON message, actual offline SDK serialization |
 | [Pydantic AI](examples/PYDANTIC_AI.md) | Actual tool-return boundary, no provider calls |
