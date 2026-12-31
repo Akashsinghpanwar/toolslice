@@ -9,7 +9,7 @@ No model, API key, telemetry or mandatory runtime dependencies.
 
 [Download v0.4.0](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.4.0) · [Download v0.3.0](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.3.0) · [Open in Colab](https://colab.research.google.com/github/Akashsinghpanwar/toolslice/blob/main/examples/quickstart.ipynb) · [Notebook source](examples/quickstart.ipynb) ·
 [Quickstart](#try-v040-in-30-seconds) · [Reference guide](GUIDE.md) ·
-[Download offline playground](#interactive-playground) · [Examples](#integrations) ·
+[**Try live interactive demo**](https://akashsinghpanwar.github.io/toolslice/) · [Download offline playground](#interactive-playground) · [Examples](#integrations) ·
 [Report a use case](https://github.com/Akashsinghpanwar/toolslice/issues/new/choose)
 
 ![Measured synthetic issue-list projection: 4,949 to 310 literal JSON tokens, all 20 rows preserved, refuse incomplete or oversize output.](docs/projection-flow.png)
@@ -121,6 +121,8 @@ usage, model accuracy, API billing or upstream response size. The USGS
 subset is historical and curated. [Reproduce the measurements](GUIDE.md#measure-and-cap-real-json-token-counts).
 
 ## Interactive playground
+
+[Open the live playground](https://akashsinghpanwar.github.io/toolslice/) in your browser; no install or sign-in required.
 
 [Download the standalone HTML](https://github.com/Akashsinghpanwar/toolslice/blob/main/docs/index.html)
 using GitHub's download/raw-file control, then open it locally in your
