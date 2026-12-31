@@ -2,6 +2,8 @@
 
 ## 0.5.0.dev0 (unreleased)
 
+- Document a tested project-local install command for ToolSlice in Codex and Claude Code, pinning the skills CLI and skill commit with telemetry disabled.
+
 - Portable ToolSlice Agent Skill guides local typed projection and complete provider turn checks with the released v0.4.0 wheel and explicit byte budgets.
 
 - Copyable CI starter upgrades to the checksum-pinned released v0.4.0 wheel and checks mixed MCP representations, exact provider payloads, redacted budget headroom and whole-batch refusal across all four formats.

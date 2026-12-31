@@ -35,9 +35,21 @@ included in v0.4.0; older v0.3.0 pins below remain reproducible.
 
 ## Use as an AI agent skill
 
-Copy the [`toolslice` skill folder](skills/toolslice/) into your coding
-agent's project skills directory (for example, `.agents/skills/` for Codex
-or `.claude/skills/` for Claude Code), then restart the session. Ask:
+Install the reviewed skill into your current project (Node.js 22.20+, using
+the third-party [skills CLI](https://github.com/vercel-labs/skills)):
+
+```sh
+npx --yes skills@1.13.1 add https://github.com/Akashsinghpanwar/toolslice/tree/160deb5cc50cef396b132b5f62445ab235a6e5a8/skills/toolslice --skill toolslice --agent codex claude-code --project --copy --yes --no-telemetry --no-config
+```
+
+This installs the skill for both Codex and Claude Code in the current
+project, not globally. To install for just one, supply only its agent name.
+The CLI and skill revision are pinned; installation telemetry is disabled.
+The command writes local skill files and a project lockfile. Alternatively,
+copy the [reviewed skill folder](https://github.com/Akashsinghpanwar/toolslice/tree/160deb5cc50cef396b132b5f62445ab235a6e5a8/skills/toolslice)
+manually into `.agents/skills/` (Codex) or `.claude/skills/` (Claude Code).
+
+Restart your coding agent session and ask:
 
 > Use the toolslice skill to reduce my AI agent's tool payloads while keeping
 > every required field and row. Start with the offline demo, then inspect a
@@ -46,8 +58,10 @@ or `.claude/skills/` for Claude Code), then restart the session. Ask:
 The [Agent Skills](https://agentskills.io/) format provides portable guidance,
 not automatic model integration. It uses the released Python wheel and
 explains how to verify selected values, scope and byte budgets without
-sending user data to a provider. No model-specific behavior or automatic
-discovery has been benchmarked.
+sending user data to a provider. In an isolated project the installer found
+one skill and copied byte-identical instructions into both agent paths.
+The workflow was replayed locally against the released v0.4.0 wheel;
+no model-specific behavior, actual model calls, or user installs were tested.
 
 ## Use it in your agent
 
