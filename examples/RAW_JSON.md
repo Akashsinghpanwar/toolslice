@@ -47,3 +47,22 @@ keys cannot be detected retroactively. Use `project_payload` for that case,
 and validate the raw transport earlier when possible. The contract is not
 an authorization layer and cannot tell whether approved values themselves
 are sensitive.
+
+## Bound file reads in the CLI (development)
+
+From a development checkout, lower the existing 10,000,000-byte cap for each
+JSON document read by the CLI, including stdin, policy files, expected-call
+scopes and MCP source maps:
+
+```sh
+python -m toolslice examples/issues.json examples/policy.json --max-input-bytes 100000 --max-bytes 2000
+```
+
+The limit is raw UTF-8 file bytes (including whitespace and newlines), not
+compact JSON bytes or tokens. Set an integer from 1 to 10,000,000; the default
+remains 10,000,000. It is a **per-document** limit, not the sum of all input
+files and not a network-download cap. The loader reads at most the limit plus
+one byte from each input; an oversized document exits 2 before projection,
+without stdout or raw-input excerpts. Output limits are separate; an oversized
+selected payload exits 1. The input flag is not applicable to the built-in
+`--demo` fixture. It is also available in schema, comparison and scope modes.

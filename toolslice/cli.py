@@ -22,11 +22,11 @@ _BATCH_FORMATS = {
 }
 
 
-def _load(path):
+def _load(path, max_input_bytes=DEFAULT_MAX_INPUT_BYTES):
     # Explicit cap, no hidden reads or remote input.
     with (sys.stdin.buffer if path == "-" else Path(path).open("rb")) as stream:
-        raw = stream.read(DEFAULT_MAX_INPUT_BYTES + 1)
-    return _decode_json(raw)
+        raw = stream.read(max_input_bytes + 1)
+    return _decode_json(raw, max_input_bytes)
 
 
 def _emit_report(report):
@@ -70,14 +70,16 @@ def main(argv=None):
                         help="allow explicit failed=true records for Claude or supported Bedrock models")
     parser.add_argument("--expected-calls", help="independent original call ID/name JSON file; required for batch mode")
     parser.add_argument("--mcp-batch-sources", help="trusted per-tool structured/text JSON map; requires --batch-format")
+    parser.add_argument("--max-input-bytes", type=int,
+                        help="per JSON input file/stdin byte cap (1 to 10,000,000; default 10,000,000)")
     parser.add_argument("--max-bytes", type=int)
     parser.add_argument("--encoding", help="optional tiktoken encoding name")
     parser.add_argument("--max-tokens", type=int, help="hard literal JSON token budget; requires --encoding")
     parser.add_argument("--report", action="store_true", help="write size report to stderr (batch: complete output envelope only)")
     args = parser.parse_args(argv)
     if args.demo:
-        if args.source is not None or args.policy is not None or args.report:
-            parser.error("--demo takes no source or policy files or --report")
+        if args.source is not None or args.policy is not None or args.report or args.max_input_bytes is not None:
+            parser.error("--demo takes no source or policy files, --report or --max-input-bytes")
     elif args.source is None:
         parser.error("a source or policy file is required")
     if (args.schema or args.policy_from_schema or args.scope_from) and (args.policy is not None or args.max_bytes is not None or args.report or args.encoding is not None or args.max_tokens is not None):
@@ -101,29 +103,36 @@ def main(argv=None):
         parser.error("--expected-calls requires --batch-format")
     if (args.source, args.policy, args.expected_calls, args.mcp_batch_sources).count("-") > 1:
         parser.error("only one input can use stdin")
+    if args.max_input_bytes is not None and not 1 <= args.max_input_bytes <= DEFAULT_MAX_INPUT_BYTES:
+        parser.error("--max-input-bytes must be between 1 and 10000000")
+    input_limit = DEFAULT_MAX_INPUT_BYTES if args.max_input_bytes is None else args.max_input_bytes
+
+    def load(path):
+        return _load(path, input_limit)
+
     try:
         if args.demo:
             print(demo(max_bytes=args.max_bytes, encoding=args.encoding, max_tokens=args.max_tokens))
             return 0
         if args.schema:
-            sys.stdout.buffer.write(encode(output_schema(_load(args.source))) + b"\n")
+            sys.stdout.buffer.write(encode(output_schema(load(args.source))) + b"\n")
             return 0
         if args.policy_from_schema:
-            sys.stdout.buffer.write(encode(policy_from_schema(_load(args.source))) + b"\n")
+            sys.stdout.buffer.write(encode(policy_from_schema(load(args.source))) + b"\n")
             return 0
         if args.scope_from:
-            scope = expected_calls_from_turn(_load(args.source), format=args.scope_from)
+            scope = expected_calls_from_turn(load(args.source), format=args.scope_from)
             sys.stdout.buffer.write(encode(scope) + b"\n")
             return 0
         if args.compare:
-            report = compare_policies(_load(args.source), _load(args.policy))
+            report = compare_policies(load(args.source), load(args.policy))
             sys.stdout.buffer.write(encode(report) + b"\n")
             return 0 if report["old_accepts_new_outputs"] else 1
-        source, policy = _load(args.source), _load(args.policy)
+        source, policy = load(args.source), load(args.policy)
         options = {"max_bytes": args.max_bytes, "encoding": args.encoding,
                    "max_tokens": args.max_tokens}
         if args.batch_format:
-            expected = _load(args.expected_calls)
+            expected = load(args.expected_calls)
             # Do not let a JSON null disable the optional SDK coverage check.
             if type(expected) is not list or not expected:
                 raise ContractError("expected calls must be a nonempty JSON array")
@@ -135,7 +144,7 @@ def main(argv=None):
                 options.update(encoding=None, max_tokens=None)
             if args.mcp_batch_sources is not None:
                 payload = project_mcp_batch_payload(
-                    source, policy, sources=_load(args.mcp_batch_sources),
+                    source, policy, sources=load(args.mcp_batch_sources),
                     expected_calls=expected, format=args.batch_format, **options)
             else:
                 if args.allow_tool_errors:

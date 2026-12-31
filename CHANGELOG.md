@@ -2,6 +2,8 @@
 
 ## 0.5.0.dev0 (unreleased)
 
+- Allow a stricter per-document CLI input byte cap across JSON file, stdin, policy, and complete-call scope inputs; oversized reads refuse before projection without raw output.
+
 - Add verified uv installation with explicit SHA-256 enforcement and document the wrong-hash counterexample for uvx.
 
 - Document a tested project-local install command for ToolSlice in Codex and Claude Code, pinning the skills CLI and skill commit with telemetry disabled.

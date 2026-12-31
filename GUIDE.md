@@ -146,6 +146,7 @@ python -m toolslice examples/issues.json examples/policy.json --max-bytes 5
 Exit 0: complete projected JSON. Exit 1: selected output exceeds a byte or token budget.
 Exit 2: invalid input, missing required field, mismatched type, or invalid policy.
 No error falls back to returning the original payload.
+In development, use [`--max-input-bytes`](examples/RAW_JSON.md#bound-file-reads-in-the-cli-development) to lower the CLI's per-file raw-input cap independently of output budgets.
 
 ## Measure and cap real JSON token counts
 
