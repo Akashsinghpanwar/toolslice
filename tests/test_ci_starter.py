@@ -52,9 +52,26 @@ class CIStarterTests(unittest.TestCase):
             self.assertNotEqual(proc.returncode, 0)
             self.assertIn(b"wire contents changed", proc.stderr)
 
+    def test_mcp_parallel_starter(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tool-contract"
+            shutil.copytree(START, path)
+            env = {**os.environ, "PYTHONPATH": str(ROOT)}
+            result = subprocess.run([sys.executable, "verify_mcp_batch.py"], cwd=path,
+                                    env=env, capture_output=True, check=True)
+            for label, size in [("generic", 237), ("responses", 280),
+                                ("bedrock", 276), ("anthropic", 298)]:
+                self.assertIn(f"PASS {label}: 2 complete MCP calls, {size} compact bytes".encode(),
+                              result.stdout)
+                for reason in ("missing call", "duplicate call", "execution error",
+                               "unexpected representation", "duplicate omitted key"):
+                    self.assertIn(f"PASS {label}: refused {reason}".encode(), result.stdout)
+
     def test_workflow_pins_release(self):
         workflow = (START / "workflow.yml").read_text()
-        self.assertIn("toolslice-0.3.0-py3-none-any.whl#sha256=870f465f47e907097a715fd54aae01c19b27c6e8f98d7b42f6735eda48821339", workflow)
+        self.assertIn("toolslice-0.4.0-py3-none-any.whl#sha256=23e94f1a89a48b5a8215bc1e709acb2e0df82cbb0562b25e012527b407c86227", workflow)
         self.assertIn("toolslice --compare tool-contract/old-policy.json tool-contract/candidate-policy.json",workflow)
         self.assertIn("python tool-contract/verify_projection.py",workflow)
         self.assertIn("python tool-contract/verify_batch.py",workflow)
+        self.assertIn("python tool-contract/verify_mcp_batch.py",workflow)
+        self.assertIn("toolslice-0.4.0-py3-none-any.whl#sha256=23e94f1a89a48b5a8215bc1e709acb2e0df82cbb0562b25e012527b407c86227", (START/"README.md").read_text())

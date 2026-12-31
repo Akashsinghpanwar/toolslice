@@ -184,7 +184,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.3.0/toolslice-0.3.0-py3-none-any.whl#sha256=870f465f47e907097a715fd54aae01c19b27c6e8f98d7b42f6735eda48821339'
+      - run: python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.4.0/toolslice-0.4.0-py3-none-any.whl#sha256=23e94f1a89a48b5a8215bc1e709acb2e0df82cbb0562b25e012527b407c86227'
       - working-directory: ${{ runner.temp }}
         run: |
           python - <<'PYTEST'
@@ -192,11 +192,11 @@ jobs:
           from pathlib import Path
           from importlib.metadata import version
           from toolslice import __version__
-          assert version("toolslice") == __version__ == "0.3.0"
+          assert version("toolslice") == __version__ == "0.4.0"
           readme = (Path(os.environ["GITHUB_WORKSPACE"]) / "README.md").read_text()
           snippet = re.search(r"<!-- released-api-example:start -->\s*```python\n(.*?)\n```", readme, re.S).group(1)
           assert subprocess.check_output([sys.executable, "-c", snippet], text=True) == "{'issues': [{'id': 42, 'status': 'open'}, {'id': 17, 'status': 'closed'}]}\n"
-          assert 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.3.0/toolslice-0.3.0-py3-none-any.whl#sha256=870f465f47e907097a715fd54aae01c19b27c6e8f98d7b42f6735eda48821339' in readme
+          assert 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.4.0/toolslice-0.4.0-py3-none-any.whl#sha256=23e94f1a89a48b5a8215bc1e709acb2e0df82cbb0562b25e012527b407c86227' in readme
           batch_doc = (Path(os.environ["GITHUB_WORKSPACE"]) / "examples/BATCH.md").read_text()
           coverage = re.search(r"<!-- released-call-coverage:start -->\s*```python\n(.*?)\n```", batch_doc, re.S).group(1)
           output = subprocess.check_output([sys.executable, "-c", coverage], text=True)
@@ -211,13 +211,14 @@ jobs:
           PYTEST
           cp -r "$GITHUB_WORKSPACE/examples/ci_starter" tool-contract
           cd tool-contract
-          python -c 'from importlib.metadata import version; import toolslice; assert version("toolslice")==toolslice.__version__=="0.3.0"'
+          python -c 'from importlib.metadata import version; import toolslice; assert version("toolslice")==toolslice.__version__=="0.4.0"'
           toolslice --compare old-policy.json candidate-policy.json
           rc=0
           toolslice --compare old-policy.json bad-policy.json || rc=$?
           test "$rc" -eq 1
           python verify_projection.py
           python verify_batch.py
+          python verify_mcp_batch.py
 
   pydantic-consumer:
     runs-on: ubuntu-latest

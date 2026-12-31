@@ -1,6 +1,6 @@
 # Add a tool-output contract gate to your own repo
 
-ToolSlice v0.3.0 lets you test a proposed JSON projection before deploying
+ToolSlice v0.4.0 lets you test a proposed JSON projection before deploying
 it to agents. A consumer with a closed schema may reject a newly added
 optional field, while removing an old optional field may be safe in
 one direction. Compatibility alone cannot establish that a particular
@@ -8,40 +8,30 @@ payload retains the values or fields needed by your application.
 
 This copyable starter combines a conservative compatibility gate with an
 independent expected projection, parallel-call coverage and hard-byte-budget checks. It uses the
-published v0.3.0 release, not moving main. The older [v0.2.0 starter](https://github.com/Akashsinghpanwar/toolslice/tree/v0.2.0/examples/ci_starter) is still available. No model, API key or external
+published v0.4.0 release, not moving main. The older [v0.2.0 starter](https://github.com/Akashsinghpanwar/toolslice/tree/v0.2.0/examples/ci_starter) is still available. No model, API key or external
 tool calls.
 
 ## Get the starter files
 
-The parallel-call starter files were added **after** the v0.3.0 tag. The
-released wheel supports all four adapters, but the v0.3.0 source archive
-contains the earlier v0.2.0-era compatibility starter and not
-`verify_batch.py`.
-
-No Git client? [Download the tested starter source ZIP](https://github.com/Akashsinghpanwar/toolslice/archive/f4f9fa09c81ad532b472037d2adbb9e2d1d67390.zip)
-from its pinned commit, extract it, and open
-`toolslice-f4f9fa09c81ad532b472037d2adbb9e2d1d67390/examples/ci_starter/`.
-Copy the files below into an empty directory. Install the released v0.3.0
-wheel using the command in the next section, **not** the development
-package in the ZIP.
+Use the files in [this directory](https://github.com/Akashsinghpanwar/toolslice/tree/main/examples/ci_starter) (GitHub's raw/download control), or [download the current source ZIP](https://github.com/Akashsinghpanwar/toolslice/archive/refs/heads/main.zip) and open `toolslice-main/examples/ci_starter/`.
+The new MCP script and workflow are on main; the v0.4.0 wheel supports
+their APIs and is pinned by checksum. Install the released wheel, **not** the
+development source from the ZIP. The [previous v0.3.0 starter snapshot](https://github.com/Akashsinghpanwar/toolslice/tree/f4f9fa09c81ad532b472037d2adbb9e2d1d67390/examples/ci_starter)
+remains available for exact reproduction.
 
 | Files | Purpose |
 | --- | --- |
 | `old-policy.json`, `candidate-policy.json`, `bad-policy.json` | Compare independently approved output contracts |
 | `payload.json`, `expected.json` | Representative source and independent expected output |
-| `verify_projection.py`, `verify_batch.py` | Exact bytes, coverage and refusal checks |
+| `verify_projection.py`, `verify_batch.py`, `verify_mcp_batch.py` | Exact bytes, coverage and refusal checks |
 | `workflow.yml` | Optional GitHub Actions configuration |
-
-[Browse the same pinned directory](https://github.com/Akashsinghpanwar/toolslice/tree/f4f9fa09c81ad532b472037d2adbb9e2d1d67390/examples/ci_starter)
-if you prefer individual files. The snapshot was verified with the
-released wheel, without a Git checkout.
 
 ## Run locally
 
 In a fresh Python environment, run the commands from the copied directory:
 
 ```sh
-python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.3.0/toolslice-0.3.0-py3-none-any.whl#sha256=870f465f47e907097a715fd54aae01c19b27c6e8f98d7b42f6735eda48821339'
+python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.4.0/toolslice-0.4.0-py3-none-any.whl#sha256=23e94f1a89a48b5a8215bc1e709acb2e0df82cbb0562b25e012527b407c86227'
 toolslice --compare old-policy.json candidate-policy.json
 # Exit 0: existing consumer accepts every proposed output shape.
 toolslice --compare old-policy.json bad-policy.json
@@ -50,6 +40,8 @@ python verify_projection.py
 # PASS: all three rows, exact selected fields, hard-byte gate, failure cases.
 python verify_batch.py
 # PASS: exact wire bytes and complete originating calls across four formats.
+python verify_mcp_batch.py
+# PASS: two MCP calls, exact wire bytes and byte-cap enforcement in four formats.
 ```
 
 The candidate removes an old optional note field; this lets the existing
@@ -91,9 +83,25 @@ Keep the expected call list from the original authorized assistant turn;
 never rebuild it from completed results. In production, no partial batch
 or raw fallback should be submitted when validation fails.
 
+## Test an existing MCP server integration without running it
+
+[verify_mcp_batch.py](verify_mcp_batch.py) uses two synthetic completed MCP
+results (one structured, one JSON text), with call IDs recorded independently
+before dispatch. It invokes the same CLI an agent developer can use, checks
+exact provider message bytes, preserves every expected issue row, and checks
+metadata-free size/headroom reports at the fixed 512-byte and exact limits.
+It refuses a missing or duplicate call, an execution error, a representation
+mismatch, duplicate omitted keys, and a one-byte-too-small budget without
+writing a partial payload. The source map must come from trusted application
+configuration, rather than inferred from the tool response.
+
+No MCP SDK, actual server, provider API or model is involved in this replay.
+For an actual local MCP stdio example and model-facing integration see
+[the MCP client guide](../MCP_CLIENT.md).
+
 ## Put it in CI
 
-1. Copy the five JSON files and both verification scripts into
+1. Copy the five JSON files and all three verification scripts into
    `tool-contract/` in your repository.
 2. Copy [workflow.yml](workflow.yml) to
    `.github/workflows/tool-contract.yml`.

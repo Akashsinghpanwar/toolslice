@@ -2,15 +2,18 @@
 
 **Don't send 33 KB of API response to your AI agent when it needs 1 KB.**
 
-ToolSlice is a tiny Python library and CLI that projects verbose AI tool JSON
-into a developer-defined, typed contract. Keep every array row, enforce hard
+ToolSlice is a tiny Python library and CLI that lets your AI agent receive
+only the fields your application approves from large API or MCP tool responses. Keep every array row, enforce hard
 output limits, and fail closed instead of truncating or returning raw data.
 No model, API key, telemetry or mandatory runtime dependencies.
 
-[Download v0.4.0](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.4.0) · [Download v0.3.0](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.3.0) · [Open in Colab](https://colab.research.google.com/github/Akashsinghpanwar/toolslice/blob/main/examples/quickstart.ipynb) · [Notebook source](examples/quickstart.ipynb) ·
-[Quickstart](#try-v040-in-30-seconds) · [Reference guide](GUIDE.md) ·
-[**Try live interactive demo**](https://akashsinghpanwar.github.io/toolslice/) · [Download offline playground](#interactive-playground) · [Examples](#integrations) ·
-[Report a use case](https://github.com/Akashsinghpanwar/toolslice/issues/new/choose)
+**Choose your starting point:**
+
+- [Try the visual demo](https://akashsinghpanwar.github.io/toolslice/) in your browser, no installation.
+- [Run the 30-second Python demo](#try-v040-in-30-seconds), no Git or API key.
+- [Add a tool-output test to your project](examples/ci_starter/README.md), now including MCP batch checks using the released v0.4.0 wheel.
+
+[Download v0.4.0](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.4.0) · [Open in Colab](https://colab.research.google.com/github/Akashsinghpanwar/toolslice/blob/main/examples/quickstart.ipynb) · [Notebook source](examples/quickstart.ipynb) · [Reference guide](GUIDE.md) · [Report a use case](https://github.com/Akashsinghpanwar/toolslice/issues/new/choose)
 
 ![Measured synthetic issue-list projection: 4,949 to 310 literal JSON tokens, all 20 rows preserved, refuse incomplete or oversize output.](docs/projection-flow.png)
 
@@ -28,36 +31,6 @@ The demo retains 20/20 rows at 1,091 compact UTF-8 bytes; the one-byte-smaller
 limit refuses without a partial result. These are fixture bytes, not
 provider billing. Development examples in the earlier documentation are
 included in v0.4.0; older v0.3.0 pins below remain reproducible.
-
-## Try it in 30 seconds
-
-This older section is retained for v0.3.0 reproduction.
-
-v0.3.0 adds original-call coverage for parallel tool results, new provider
-adapters, and strict consumer schema import.
-
-Python 3.10+, in a fresh virtual environment. The pinned wheel is the
-actual published release; pip verifies its SHA-256. No Git required:
-
-```sh
-python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.3.0/toolslice-0.3.0-py3-none-any.whl#sha256=870f465f47e907097a715fd54aae01c19b27c6e8f98d7b42f6735eda48821339'
-toolslice --demo
-```
-
-```text
-Source compact JSON:     33,522 bytes
-Projected compact JSON:   1,091 bytes
-Reduction:                96.75%
-Issue rows retained:      20/20
-```
-
-Try `toolslice --demo --max-bytes 1090`: exits 1 without emitting a partial
-result. No checkout or fixture file needed after installation.
-
-This uses the exact [v0.3.0 GitHub pre-release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.3.0).
-The [initial v0.1.0 alpha](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.1.0)
-predates this demo and newer integrations. The v0.2.0 tag remains unchanged. No PyPI release.
-[Installation and release details](GUIDE.md#install).
 
 ## Use it in your agent
 
@@ -152,6 +125,36 @@ inputs or call a live model. [Details](GUIDE.md#interactive-playground).
 | [Pydantic AI](examples/PYDANTIC_AI.md) | Actual tool-return boundary, no provider calls |
 | [Pydantic consumer](examples/SCHEMA_IMPORT.md#real-nested-pydantic-consumer) | Import the actual nested consumer schema and validate emitted bytes |
 | [AsOf Guard + ToolSlice v0.3.0](https://github.com/Akashsinghpanwar/asof-guard/blob/106a8f87c2904377139391be5028d2fe6fe31adc/examples/cross_project/CONTEXT_PROJECTION.md) | 96.1% smaller illustrative JSON payloads, all 168 context and evidence checks pass |
+
+## Try it in 30 seconds
+
+This older section is retained for v0.3.0 reproduction.
+
+v0.3.0 adds original-call coverage for parallel tool results, new provider
+adapters, and strict consumer schema import.
+
+Python 3.10+, in a fresh virtual environment. The pinned wheel is the
+actual published release; pip verifies its SHA-256. No Git required:
+
+```sh
+python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.3.0/toolslice-0.3.0-py3-none-any.whl#sha256=870f465f47e907097a715fd54aae01c19b27c6e8f98d7b42f6735eda48821339'
+toolslice --demo
+```
+
+```text
+Source compact JSON:     33,522 bytes
+Projected compact JSON:   1,091 bytes
+Reduction:                96.75%
+Issue rows retained:      20/20
+```
+
+Try `toolslice --demo --max-bytes 1090`: exits 1 without emitting a partial
+result. No checkout or fixture file needed after installation.
+
+This uses the exact [v0.3.0 GitHub pre-release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.3.0).
+The [initial v0.1.0 alpha](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.1.0)
+predates this demo and newer integrations. The v0.2.0 tag remains unchanged. No PyPI release.
+[Installation and release details](GUIDE.md#install).
 
 ## Learn more
 
