@@ -53,6 +53,17 @@ and `python -m examples.build_playground`.
 
 ## Install
 
+**Latest early alpha (v0.4.0):** [Download the approved release](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.4.0) with Python 3.10+ and a fresh virtual environment:
+
+```sh
+python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.4.0/toolslice-0.4.0-py3-none-any.whl#sha256=23e94f1a89a48b5a8215bc1e709acb2e0df82cbb0562b25e012527b407c86227'
+toolslice --help
+```
+
+The v0.4.0 source tag includes the previously labelled development examples.
+The v0.3.0 section below is retained for reproduction. No PyPI upload.
+
+
 **Early alpha (v0.3.0):** Python 3.10+. Install the checksum-pinned published wheel (no Git required):
 
 ```sh

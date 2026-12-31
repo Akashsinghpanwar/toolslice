@@ -1,7 +1,7 @@
 # Release checklist
 
-Release tags are immutable. GitHub v0.3.0 is published at reviewed commit
-`0fabd3bad0f8374abbb943ddb49b286b79a4008b`. Its wheel, source package and
+Release tags are immutable. GitHub v0.4.0 is published at reviewed commit
+`4839d22aac9a822d1fa5eb790a9171ed053dab49`. Its wheel, source package and
 checksums were downloaded and verified after publication. Main identifies
 itself as the next development version. No PyPI upload. Never move an
 existing release tag.

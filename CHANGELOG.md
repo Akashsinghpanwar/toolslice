@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.0.dev0 (unreleased)
+
+
 ## 0.4.0 (early alpha, 2026-12-31)
 
 - Machine-readable size reports on stderr use UTF-8 like projected stdout, independent of host encodings. Windows installed-CLI smoke tests exercise Unicode paths, byte-faithful projections, batch reports and refusals.

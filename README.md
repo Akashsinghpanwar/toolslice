@@ -7,14 +7,31 @@ into a developer-defined, typed contract. Keep every array row, enforce hard
 output limits, and fail closed instead of truncating or returning raw data.
 No model, API key, telemetry or mandatory runtime dependencies.
 
-[Download v0.3.0](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.3.0) · [Open in Colab](https://colab.research.google.com/github/Akashsinghpanwar/toolslice/blob/main/examples/quickstart.ipynb) · [Notebook source](examples/quickstart.ipynb) ·
-[Quickstart](#try-it-in-30-seconds) · [Reference guide](GUIDE.md) ·
+[Download v0.4.0](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.4.0) · [Download v0.3.0](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.3.0) · [Open in Colab](https://colab.research.google.com/github/Akashsinghpanwar/toolslice/blob/main/examples/quickstart.ipynb) · [Notebook source](examples/quickstart.ipynb) ·
+[Quickstart](#try-v040-in-30-seconds) · [Reference guide](GUIDE.md) ·
 [Download offline playground](#interactive-playground) · [Examples](#integrations) ·
 [Report a use case](https://github.com/Akashsinghpanwar/toolslice/issues/new/choose)
 
 ![Measured synthetic issue-list projection: 4,949 to 310 literal JSON tokens, all 20 rows preserved, refuse incomplete or oversize output.](docs/projection-flow.png)
 
+## Try v0.4.0 in 30 seconds
+
+The [latest GitHub early alpha](https://github.com/Akashsinghpanwar/toolslice/releases/tag/v0.4.0) adds complete scope-bound MCP batch projection, CLI aggregate budgets and headroom reports, and Windows/Linux CLI checks. Python 3.10+, no Git required:
+
+```sh
+python -m pip install 'https://github.com/Akashsinghpanwar/toolslice/releases/download/v0.4.0/toolslice-0.4.0-py3-none-any.whl#sha256=23e94f1a89a48b5a8215bc1e709acb2e0df82cbb0562b25e012527b407c86227'
+toolslice --demo
+toolslice --demo --max-bytes 1090
+```
+
+The demo retains 20/20 rows at 1,091 compact UTF-8 bytes; the one-byte-smaller
+limit refuses without a partial result. These are fixture bytes, not
+provider billing. Development examples in the earlier documentation are
+included in v0.4.0; older v0.3.0 pins below remain reproducible.
+
 ## Try it in 30 seconds
+
+This older section is retained for v0.3.0 reproduction.
 
 v0.3.0 adds original-call coverage for parallel tool results, new provider
 adapters, and strict consumer schema import.
